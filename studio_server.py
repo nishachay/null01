@@ -1160,6 +1160,49 @@ class StudioApp:
             except Exception:
                 pass
 
+        bt_ver_cache: list[int | None] = [None]
+
+        def _bt_is_v5_plus() -> bool:
+            """Return True if local BlueZ adapter reports Bluetooth 5.0+ (HCI version >= 0x09)."""
+            if bt_ver_cache[0] is not None:
+                return bt_ver_cache[0] >= 9
+            ver = 0
+            try:
+                res = subprocess.run(
+                    ["bluetoothctl", "show"],
+                    capture_output=True, text=True, timeout=1.0,
+                )
+                for line in (res.stdout or "").splitlines():
+                    s = line.strip()
+                    if s.startswith("Version:"):
+                        # Example: "Version: 0x08 (8)" or "Version: 0x0c (12)"
+                        tok = s.split()[1]
+                        ver = int(tok, 16) if tok.startswith("0x") else int(tok)
+                        break
+            except Exception:
+                ver = 0
+            bt_ver_cache[0] = ver
+            return ver >= 9
+
+        def _has_other_bt_connected(ignore_addr: str | None) -> bool:
+            """Return True if another Bluetooth device (e.g. A2DP earbuds) is connected."""
+            try:
+                res = subprocess.run(
+                    ["bluetoothctl", "devices", "Connected"],
+                    capture_output=True, text=True, timeout=1.0,
+                )
+                if res.returncode != 0:
+                    return False
+                ign = (ignore_addr or "").upper()
+                for line in (res.stdout or "").splitlines():
+                    parts = line.split()
+                    if len(parts) >= 2 and parts[0] == "Device":
+                        if not ign or parts[1].upper() != ign:
+                            return True
+            except Exception:
+                pass
+            return False
+
         misses = 0
         while True:
             try:
@@ -1175,12 +1218,16 @@ class StudioApp:
                         found_dev["dev"] = d
                         found_ev.set()
 
-                # Gentle scan duty cycle protects shared Bluetooth 4.2 audio (e.g. earbuds A2DP)
-                # Quick first 2 tries after launch/disconnect, then 2.5s scan / 5.5s quiet pause.
-                scan_s = 5.0 if misses < 2 else 2.5
-                pause_s = 1.5 if misses < 2 else 5.5
+                # Listen almost continuously when no earbuds/other BT devices are connected so
+                # wake-to-active feels instant; on BT 5.0+ keep a snappy earbud-safe cycle,
+                # and throttle more gently only on older BT 4.x shared-radio adapters.
+                earbuds_on = misses >= 2 and _has_other_bt_connected(last_addr)
+                if earbuds_on:
+                    scan_s, pause_s = (2.5, 1.0) if _bt_is_v5_plus() else (2.5, 4.0)
+                else:
+                    scan_s, pause_s = 6.0, 0.2
 
-                # Event-driven passive/active BlueZ scan: wakes the exact millisecond an adv packet arrives
+                # Event-driven BlueZ scan: wakes the exact millisecond an adv packet arrives
                 async with BleakScanner(detection_callback=_on_adv):
                     try:
                         await asyncio.wait_for(found_ev.wait(), timeout=scan_s)
@@ -1190,7 +1237,12 @@ class StudioApp:
                 dev = found_dev["dev"]
                 if not dev:
                     misses += 1
-                    self.engine.on_disconnect("Ring off — waiting quietly (earbud-safe scan)")
+                    msg = (
+                        "Ring off — waiting quietly (earbud-safe scan)"
+                        if earbuds_on
+                        else "Ring off — fast listening for wake..."
+                    )
+                    self.engine.on_disconnect(msg)
                     await asyncio.sleep(pause_s)
                     continue
 
@@ -1225,18 +1277,16 @@ class StudioApp:
                         self.frontend.reset()
                         self._was_locked = False
                         self._auto_active_pending = bool(self.auto_active_enabled)
+                    self._ble_client = client
+                    self._ble_loop_ref = asyncio.get_running_loop()
+                    self._audio_char_ready = False
+                    await client.start_notify(IMU_UUID, self.on_packet)
                     try:
                         raw_b = await client.read_gatt_char(BAT_UUID)
                         if raw_b:
                             self.battery_pct = int(raw_b[0])
                     except Exception:
                         pass
-                    self._was_locked = False
-                    self._auto_active_pending = True
-                    self._ble_client = client
-                    self._ble_loop_ref = asyncio.get_running_loop()
-                    self._audio_char_ready = False
-                    await client.start_notify(IMU_UUID, self.on_packet)
 
                     # Subscribe to Firmware v2.5 on-ring PDM microphone (IMA-ADPCM 64 kbps) if present
                     def _on_audio(_sender, raw_data: bytearray) -> None:

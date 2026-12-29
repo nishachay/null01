@@ -59,7 +59,7 @@
 static constexpr unsigned long BOOT_GRACE_COLD_MS = 60000UL;   // 60 s safety lock after cold/USB boot
 static constexpr unsigned long BOOT_GRACE_WAKE_MS = 20000UL;   // 20 s after real sleep wake (30 s disc sleep works fast!)
 static constexpr unsigned long SLEEP_CONN_MS      = 90000UL;   // 90 s still on desk (above 57.0 s max real-use gap across 24 sessions)
-static constexpr unsigned long SLEEP_DISC_MS      = 30000UL;   // 30 s disconnected + still
+static constexpr unsigned long SLEEP_DISC_MS      = 60000UL;   // 60 s disconnected + still (enough time to open app)
 static constexpr uint8_t       WAKE_THS_REG       = 0x16;      // ~688 mg @ +-2g FS (effortless pickup; desk/leg bumps killed silently by gyro verify!)
 static constexpr uint8_t       WAKE_DUR_REG       = 0x20;      // 2 consecutive samples (~160 ms @ 12.5 Hz)
 static constexpr unsigned long SMART_WAKE_SETTLE_MS = 100UL;   // LSM6DS3TR-C gyro turn-on (~70-80 ms)
@@ -811,7 +811,8 @@ void loop() {
 
   if (!Bluefruit.connected()) {
     if (pdmRunning) stopPdmHw();
-    setLed((now / 500) % 2 == 0, false, false);
+    // Searching: crisp single red pulse every 1 s (distinct from low-battery double pulse)
+    setLed((now % 1000UL) < 150UL, false, false);
     resetWindowAccumulators();
     return;
   }
@@ -870,8 +871,9 @@ void loop() {
       }
     }
 
-    if (lastBatPct < 15 && ((now / 700) % 2 == 0)) {
-      setLed(true, false, false);
+    unsigned long batPhase = now % 1600UL;
+    if (lastBatPct < 15 && (batPhase < 120UL || (batPhase >= 220UL && batPhase < 340UL))) {
+      setLed(true, false, false);  // Red double-pulse = low battery (<15%)
     } else if (voiceStreaming) {
       setLed(true, false, true);   // Magenta = Ring Mic streaming
     } else if (now < tapLedUntil) {
