@@ -2,7 +2,7 @@
 
 # A mouse and mic on one finger.
 
-[![Stars](https://img.shields.io/github/stars/nishachay/null01?style=flat&label=stars&labelColor=121214&color=34343a)](https://github.com/nishachay/null01/stargazers) [![MIT](https://img.shields.io/badge/license-MIT-34343a?style=flat&labelColor=121214)](LICENSE) ![v2.8.3](https://img.shields.io/badge/firmware-v2.8.3-34343a?style=flat&labelColor=121214) ![Ubuntu / Debian](https://img.shields.io/badge/Linux-Ubuntu%20%2F%20Debian-2c7a45?style=flat&labelColor=121214) ![macOS planned](https://img.shields.io/badge/macOS-planned-26262b?style=flat&labelColor=121214) ![Windows planned](https://img.shields.io/badge/Windows-planned-26262b?style=flat&labelColor=121214)
+[![Stars](https://img.shields.io/github/stars/nishachay/null01?style=flat&label=stars&labelColor=121214&color=34343a)](https://github.com/nishachay/null01/stargazers) [![MIT](https://img.shields.io/badge/license-MIT-34343a?style=flat&labelColor=121214)](LICENSE) ![v2.8.3](https://img.shields.io/badge/firmware-v2.8.3-34343a?style=flat&labelColor=121214) ![Linux](https://img.shields.io/badge/platform-Linux-2c7a45?style=flat&labelColor=121214)
 
 [Quick Start](#quick-start) · [Flash the ring](#flash-the-ring) · [Build Guide](hardware/DIY_BUILD.md) · [BLE Protocol](docs/BLE_PROTOCOL.md) · [Design System](docs/DESIGN_SYSTEM.md)
 
@@ -14,16 +14,9 @@ Null 01 is an open-source button-free smart ring for Linux desktops. Point your 
 
 The ring runs on a **Seeed Studio XIAO nRF52840 Sense** and a small LiPo battery. It streams motion, tap audio, and voice over BLE 5.0 to a local Python daemon, which translates those signals into cursor movement, clicks, scrolling, and dictation.
 
-All firmware, desktop app code, ML models, BLE docs, and build instructions live in this repo under the MIT license.
+All firmware, desktop app code, ML models, BLE docs, and build instructions live in this repo under the MIT license. The desktop app currently runs on Linux (Ubuntu and Debian), and the ring firmware flashes over USB-C from any OS.
 
-## Platform Support
-
-| Platform | Status | Notes |
-|---|---|---|
-| **Linux (Ubuntu / Debian)** | Supported | Uses `/dev/uinput`, BlueZ, GTK 3, and WebKit2. |
-| **macOS** | Planned | Needs a CoreGraphics input backend and native window wrapper. |
-| **Windows** | Planned | Needs a `SendInput` backend and native window wrapper. |
-| **Ring firmware** | Any OS | Flashes over USB-C by copying one `.uf2` file to `XIAO-SENSE`. |
+<p align="center"><img src="docs/media/ring-hardware.png" width="760" alt="Null 01 button-free smart ring hardware"></p>
 
 ## Quick Start
 
