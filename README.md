@@ -2,7 +2,7 @@
 
 # A mouse and mic on one finger.
 
-[![MIT](https://img.shields.io/badge/license-MIT-34343a?style=flat&labelColor=121214)](LICENSE) ![v2.8.3](https://img.shields.io/badge/firmware-v2.8.3-34343a?style=flat&labelColor=121214) ![Ubuntu / Debian](https://img.shields.io/badge/Linux-Ubuntu%20%2F%20Debian-2c7a45?style=flat&labelColor=121214) ![macOS planned](https://img.shields.io/badge/macOS-planned-26262b?style=flat&labelColor=121214) ![Windows planned](https://img.shields.io/badge/Windows-planned-26262b?style=flat&labelColor=121214)
+[![Stars](https://img.shields.io/github/stars/nishachay/null01?style=flat&label=stars&labelColor=121214&color=34343a)](https://github.com/nishachay/null01/stargazers) [![MIT](https://img.shields.io/badge/license-MIT-34343a?style=flat&labelColor=121214)](LICENSE) ![v2.8.3](https://img.shields.io/badge/firmware-v2.8.3-34343a?style=flat&labelColor=121214) ![Ubuntu / Debian](https://img.shields.io/badge/Linux-Ubuntu%20%2F%20Debian-2c7a45?style=flat&labelColor=121214) ![macOS planned](https://img.shields.io/badge/macOS-planned-26262b?style=flat&labelColor=121214) ![Windows planned](https://img.shields.io/badge/Windows-planned-26262b?style=flat&labelColor=121214)
 
 [Quick Start](#quick-start) · [Flash the ring](#flash-the-ring) · [Build Guide](hardware/DIY_BUILD.md) · [BLE Protocol](docs/BLE_PROTOCOL.md) · [Design System](docs/DESIGN_SYSTEM.md)
 
