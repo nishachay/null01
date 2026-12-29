@@ -1,0 +1,8 @@
+item,spec,qty,required,notes,est_usd
+Microcontroller,Seeed Studio XIAO nRF52840 Sense (LSM6DS3TR-C IMU + PDM mic + BLE 5.0),1,yes,Do not substitute the non-Sense XIAO nRF52840,16.00
+Battery,502030 3.7 V 200 mAh LiPo with protection circuit,1,yes,Must fit flat alongside/under the XIAO PCB,4.00
+Insulation,Electrical tape / Kapton tape + thin rigid PVC spacer,1,yes,Prevents shorts and protects battery cell from punctures,1.00
+Shell material,Rigid matte-black plastic tray (e.g. phone packaging insert) or 3D-printed shell,1,yes,Leave 1.5-2.0 mm mic hole and USB-C cutout,0.00
+Foam spacer,2-3 mm closed-cell foam pads,1,yes,Stops PCB/battery rattle inside shell,0.00
+USB-C cable,Data-capable USB-C cable,1,yes,Needed for flashing firmware and charging,3.00
+Power switch,Sub-miniature slide switch (optional),1,no,Direct-wired build uses INT1 Wake-on-Motion deep sleep instead,0.50

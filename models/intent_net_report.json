@@ -1,0 +1,123 @@
+{
+  "mode": "binary_thumb_tap",
+  "onnx_path": "models/intent_net.onnx",
+  "onnx_bytes": 68568,
+  "params": 11523,
+  "pretrained_backbone": "eth-siplab/microdpad (59.46% 12-class unseen P58..P65)",
+  "hard_negatives_mined": 65,
+  "recommended_threshold": {
+    "thr": 0.85,
+    "win_recall": 0.8583,
+    "event_recall": 0.9667,
+    "n_events": 30,
+    "fp_windows": 3,
+    "fp_per_min": 0.664,
+    "val_neg_min": 4.52
+  },
+  "sweep": [
+    {
+      "thr": 0.5,
+      "win_recall": 0.9,
+      "event_recall": 0.9667,
+      "n_events": 30,
+      "fp_windows": 7,
+      "fp_per_min": 1.549,
+      "val_neg_min": 4.52
+    },
+    {
+      "thr": 0.7,
+      "win_recall": 0.8833,
+      "event_recall": 0.9667,
+      "n_events": 30,
+      "fp_windows": 4,
+      "fp_per_min": 0.885,
+      "val_neg_min": 4.52
+    },
+    {
+      "thr": 0.8,
+      "win_recall": 0.875,
+      "event_recall": 0.9667,
+      "n_events": 30,
+      "fp_windows": 4,
+      "fp_per_min": 0.885,
+      "val_neg_min": 4.52
+    },
+    {
+      "thr": 0.85,
+      "win_recall": 0.8583,
+      "event_recall": 0.9667,
+      "n_events": 30,
+      "fp_windows": 3,
+      "fp_per_min": 0.664,
+      "val_neg_min": 4.52
+    },
+    {
+      "thr": 0.9,
+      "win_recall": 0.825,
+      "event_recall": 0.9667,
+      "n_events": 30,
+      "fp_windows": 3,
+      "fp_per_min": 0.664,
+      "val_neg_min": 4.52
+    },
+    {
+      "thr": 0.95,
+      "win_recall": 0.7667,
+      "event_recall": 0.9667,
+      "n_events": 30,
+      "fp_windows": 3,
+      "fp_per_min": 0.664,
+      "val_neg_min": 4.52
+    },
+    {
+      "thr": 0.97,
+      "win_recall": 0.7333,
+      "event_recall": 0.9333,
+      "n_events": 30,
+      "fp_windows": 3,
+      "fp_per_min": 0.664,
+      "val_neg_min": 4.52
+    },
+    {
+      "thr": 0.98,
+      "win_recall": 0.7083,
+      "event_recall": 0.9,
+      "n_events": 30,
+      "fp_windows": 2,
+      "fp_per_min": 0.442,
+      "val_neg_min": 4.52
+    },
+    {
+      "thr": 0.99,
+      "win_recall": 0.65,
+      "event_recall": 0.8667,
+      "n_events": 30,
+      "fp_windows": 2,
+      "fp_per_min": 0.442,
+      "val_neg_min": 4.52
+    }
+  ],
+  "parity_diff_probs": 2.2351741790771484e-08,
+  "parity_diff_flinch": 1.6861122276168317e-08,
+  "cpu_infer_ms": 0.222,
+  "dataset_meta": {
+    "mode": "binary_thumb_tap",
+    "seq_len": 28,
+    "num_channels": 11,
+    "class_names": [
+      "aiming",
+      "thumb_tap"
+    ],
+    "train_windows": 19323,
+    "train_pos": 280,
+    "train_neg": 19043,
+    "train_flinch": 280,
+    "val_windows": 3736,
+    "val_pos": 120,
+    "val_neg": 3616,
+    "val_intent_files": [
+      "session_intent_left_click_90134_1798390198.parquet"
+    ],
+    "aim_neg_total": 20777
+  }
+}

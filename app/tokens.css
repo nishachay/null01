@@ -1,0 +1,171 @@
+/* ==========================================================================
+   Null 01 — Design System Tokens & Primitives (v1.0 + v4 buttons & Geist Sans)
+   Typography: STRICTLY Geist Pixel Square (display) + Geist Sans (UI).
+   Palette: Exact preserved v1.0 dark monochrome + green hardware signals.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Geist Pixel";
+  src: url("/vendor/fonts/GeistPixel-Square.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Geist Sans";
+  src: url("/vendor/fonts/Geist-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Geist Sans";
+  src: url("/vendor/fonts/Geist-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Geist Sans";
+  src: url("/vendor/fonts/Geist-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Geist Sans";
+  src: url("/vendor/fonts/Geist-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  /* Palette — exact preserved calm monochrome dark + purposeful signal colors */
+  --bg: #0b0b0c;
+  --surface: #121214;
+  --surface-raised: #18181b;
+  --surface-hover: #1f1f23;
+  --surface-sunk: #0d0d0f;
+
+  --fg: #f5f5f7;
+  --fg-soft: #d1d1d6;
+  /* WCAG 2.2 AA (>= 4.61:1 against #0b0b0c, #121214, #18181b, #1b1b1e, #1f1f23) */
+  --muted: #93939a;
+  --dim: #87878f;
+
+  /* Hardware signal colors */
+  --green: #30d158;
+  --amber: #f5b942;
+  --red: #ff453a;
+  --blue: #5ac8fa;
+  --focus: rgba(245, 245, 247, 0.85);
+
+  /* Crisp hairline borders (hardware instrument aesthetic, zero mushy glows) */
+  --line-soft: rgba(255, 255, 255, 0.06);
+  --line: rgba(255, 255, 255, 0.10);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --line-active: rgba(255, 255, 255, 0.34);
+  --ring-border: 0 0 0 1px var(--line);
+  --ring-border-hover: 0 0 0 1px var(--line-strong);
+  --ring-sheet: 0 0 0 1px var(--line-strong), 0 24px 64px rgba(0, 0, 0, 0.65);
+
+  /* Anodized matte tokens matching packaging/null01.svg (soft quiet rim, zero harsh white lines) */
+  --anod-bg: linear-gradient(180deg, #1b1b1e 0%, #121215 100%);
+  --anod-bg-hover: linear-gradient(180deg, #222226 0%, #18181c 100%);
+  --anod-bg-hi: linear-gradient(180deg, #f5f5f7 0%, #e4e4e9 100%);
+  --anod-sheet: linear-gradient(180deg, #141416 0%, #0d0d0f 100%);
+  --anod-bdr-top: rgba(255, 255, 255, 0.09);
+  --anod-bdr-side: rgba(255, 255, 255, 0.07);
+  --anod-bdr-bot: rgba(255, 255, 255, 0.05);
+  --anod-bdr-top-hover: rgba(255, 255, 255, 0.14);
+
+  /* Typography — STRICTLY Geist Pixel Square (display) + Geist Sans (UI) */
+  --font-pixel: "Geist Pixel", "Geist Sans";
+  --font-sans: "Geist Sans";
+  --font-mono: "Geist Sans"; /* alias so legacy refs resolve seamlessly to Geist Sans */
+  --sans: var(--font-sans);
+
+  /* Soft concentric radii (v4 flat button & dock grammar) */
+  --r-xs: 6px;   /* keycaps */
+  --r-sm: 8px;   /* buttons, active tab chip, inputs */
+  --r-md: 12px;  /* segmented docks & gesture deck (8 + 3px pad + 1px border) */
+  --r-lg: 16px;  /* modal sheets, voice box */
+  --r-pill: 999px;
+
+  /* Spacing scale (4px grid) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-6: 24px;
+  --s-8: 32px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-press: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Root font smoothing (once on root, never inside components) */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-size-adjust: 100%;
+}
+
+/* Force strict font purity across every control */
+html, body, button, input, select, textarea, kbd, code, pre {
+  font-family: var(--font-sans);
+}
+
+/* Reusable Null 01 wordmark: pure Geist Pixel + square status pixel */
+.n-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-pixel);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--fg);
+}
+
+.n-wordmark .n-idx {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  line-height: 1.1;
+}
+
+/* Unified round hardware status dot */
+.n-px-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--dim);
+  flex-shrink: 0;
+  transition: background-color 180ms ease-out;
+}
+.n-px-dot.on { background: var(--green); }
+.n-px-dot.rec { background: var(--red); }
+.n-px-dot.busy { background: var(--amber); }
+
+/* Clean sentence-case section kicker (zero fake // slashes) */
+.n-kicker {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--dim);
+}

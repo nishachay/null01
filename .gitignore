@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+build/
+dist/
+datasets/
+benchmarks/
+calibration.json
+hand_map.json
+stage1_config.json
+.env
+*.key
+*.uf2
+*.deb
+.DS_Store
+*.swp

@@ -1,0 +1,36 @@
+[project]
+name = "null01"
+version = "0.1.0"
+description = "Open-source button-free smart ring companion for Linux."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12"
+dependencies = [
+  "bleak>=3.0",
+  "evdev>=1.7",
+  "numpy>=1.26",
+  "requests>=2.31",
+]
+
+[project.optional-dependencies]
+ml = [
+  "onnxruntime>=1.18",
+  "vqf>=2.0",
+  "imufusion>=1.2",
+]
+dev = [
+  "pyarrow>=15",
+  "ruff>=0.6",
+]
+
+[project.urls]
+Homepage = "https://github.com/nishachay/null01"
+Issues = "https://github.com/nishachay/null01/issues"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501"]

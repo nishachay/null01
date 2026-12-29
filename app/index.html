@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Null 01</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="shell">
+  <!-- Quiet header with centered Hand / Mode toggles -->
+  <header class="top">
+    <div class="wordmark" aria-label="Null 01">Null 01</div>
+    <div class="header-toggles">
+      <div class="pill-toggle" role="group" aria-label="Hand">
+        <button type="button" id="handL" class="active" aria-pressed="true" onclick="setHand(true)">Left</button>
+        <button type="button" id="handR" aria-pressed="false" onclick="setHand(false)">Right</button>
+      </div>
+      <div class="pill-toggle" role="group" aria-label="View mode">
+        <button type="button" id="modeDemo" class="active" aria-pressed="true" onclick="setMode('demo')">Demo</button>
+        <button type="button" id="modeLive" aria-pressed="false" onclick="setMode('live')">Live</button>
+      </div>
+    </div>
+    <div class="status" role="status" aria-live="polite">
+      <span class="conn-info">
+        <span class="dot" id="dot" aria-hidden="true"></span>
+        <span><span id="statusTxt">Searching</span><span id="batTxt" style="display:none;"></span></span>
+      </span>
+      <button type="button" class="state-chip" id="activeBtn" aria-pressed="false" onclick="toggleMouse()" title="Pause / Resume ring (Space)">
+        <span class="lbl-off">Paused</span>
+        <span class="lbl-on" aria-hidden="true">Active</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Calm hero: floating studio-lit 3D hand + concise gesture controls -->
+  <main class="center">
+    <div class="stage3d" id="stage3d" aria-label="Interactive 3D hand and ring preview"></div>
+
+    <div class="controls-stack">
+      <div class="copy">
+        <h1 class="headline" id="headline">Point to aim.</h1>
+        <p class="subline" id="subline">Keep your hand relaxed and sweep gently.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Unified frameless bottom dock: mirrors top bar symmetry with zero divider line -->
+  <footer class="bottom">
+    <div class="text-actions">
+      <button type="button" class="ghost-btn" id="btnOpenCal" onclick="openSheet('calSheet', this)">Calibrate</button>
+      <button type="button" class="ghost-btn" id="btnOpenSet" onclick="openSheet('setSheet', this)">Settings</button>
+      <button type="button" class="ghost-btn" onclick="recenter()">Recenter</button>
+    </div>
+
+    <div class="gesture-nav" role="tablist" aria-label="Gestures" id="gestureTabs">
+      <div class="gesture-thumb" id="gThumb" aria-hidden="true"></div>
+      <button type="button" class="g-tab active" role="tab" aria-selected="true" tabindex="0" onclick="pickGesture(0)">
+        <span class="gv">Point</span>
+        <span class="gh">Aim</span>
+      </button>
+      <button type="button" class="g-tab" role="tab" aria-selected="false" tabindex="-1" onclick="pickGesture(1)">
+        <span class="gv">Tap</span>
+        <span class="gh">Click</span>
+      </button>
+      <button type="button" class="g-tab" role="tab" aria-selected="false" tabindex="-1" onclick="pickGesture(2)">
+        <span class="gv">Roll</span>
+        <span class="gh">Scroll</span>
+      </button>
+      <button type="button" class="g-tab" role="tab" aria-selected="false" tabindex="-1" onclick="pickGesture(3)">
+        <span class="gv">Lift</span>
+        <span class="gh">Speak</span>
+      </button>
+    </div>
+
+    <div class="bottom-right">
+      <div class="toast" id="toast" role="status" aria-live="polite">Click</div>
+      <button type="button" class="ghost-btn" id="btnOpenKeys" onclick="openSheet('keysSheet', this)" aria-label="Shortcuts, keyboard guide">Shortcuts <kbd class="kbd-mini" aria-hidden="true">?</kbd></button>
+    </div>
+  </footer>
+</div>
+
+<!-- Shortcuts Sheet — strictly 1 key = 1 meaning everywhere (zero conflicts!) -->
+<div class="backdrop" id="keysSheet" inert aria-hidden="true" onclick="if(event.target===this) closeSheets()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="keysTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="keysTitle">Keyboard shortcuts</h2>
+      <button type="button" class="close-btn" onclick="closeSheets()" aria-label="Close shortcuts">×</button>
+    </div>
+    <div class="keys-list">
+      <div class="key-row"><span>Pause / Active ring</span><span><kbd>Space</kbd></span></div>
+      <div class="key-row"><span>Recenter cursor</span><span><kbd>C</kbd></span></div>
+      <div class="key-row"><span>Null 01 Voice (Start / Stop)</span><span><kbd>V</kbd></span></div>
+      <div class="key-row"><span>Cancel active voice</span><span><kbd>Esc</kbd> · Tap</span></div>
+      <div class="key-row"><span>Gesture preview</span><span><kbd>1</kbd> – <kbd>4</kbd></span></div>
+      <div class="key-row"><span>Demo / Live 3D view</span><span><kbd>D</kbd></span></div>
+      <div class="key-row"><span>Left / Right hand preview</span><span><kbd>H</kbd></span></div>
+      <div class="key-row"><span>Flip L/R · U/D direction</span><span><kbd>X</kbd> <kbd>Y</kbd></span></div>
+      <div class="key-row"><span>Toggle Return to center</span><span><kbd>R</kbd></span></div>
+      <div class="key-row"><span>Open / close Calibrate</span><span><kbd>K</kbd></span></div>
+      <div class="key-row"><span>Open / close Settings</span><span><kbd>S</kbd></span></div>
+      <div class="key-row"><span>Move inside popups</span><span><kbd>Tab</kbd> <kbd>Enter</kbd></span></div>
+      <div class="key-row"><span>Shortcuts guide · Close</span><span><kbd>?</kbd> <kbd>Esc</kbd></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Calibrate Sheet (inert when closed so Tab never enters hidden dialog) -->
+<div class="backdrop" id="calSheet" inert aria-hidden="true" onclick="if(event.target===this) closeSheets()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="calTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="calTitle">Calibrate</h2>
+      <button type="button" class="close-btn" onclick="closeSheets()" aria-label="Close calibrate">×</button>
+    </div>
+    <div class="cal-block">
+      <div class="row" style="padding:0;">
+        <div>
+          <div class="row-label">Aim range</div>
+          <div class="row-sub" id="calSub" role="status" aria-live="polite">4 quick sweeps (~5 sec).</div>
+        </div>
+        <button type="button" class="sec-btn" id="calStartBtn" onclick="toggleRangeCal()">Start</button>
+      </div>
+      <div class="cal-dirs" id="calDirs" aria-hidden="true">
+        <div class="cal-dir" data-dir="0"><span class="cal-arr">→</span><span>Right</span></div>
+        <div class="cal-dir" data-dir="1"><span class="cal-arr">←</span><span>Left</span></div>
+        <div class="cal-dir" data-dir="2"><span class="cal-arr">↑</span><span>Up</span></div>
+        <div class="cal-dir" data-dir="3"><span class="cal-arr">↓</span><span>Down</span></div>
+      </div>
+    </div>
+    <div class="cal-block">
+      <div class="row-label" style="text-align:center;">Tap feel</div>
+      <div class="tap-ring-wrap" id="tapWrap">
+        <svg viewBox="0 0 116 116" aria-hidden="true">
+          <circle cx="58" cy="58" r="52" stroke="rgba(255,255,255,0.14)" stroke-width="3" stroke-dasharray="1.8 9.08" stroke-linecap="round" fill="none"/>
+          <circle id="tapArc" cx="58" cy="58" r="52" stroke="#30d158" stroke-width="3" fill="none"
+                  stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="326.73"
+                  style="transition: stroke-dashoffset 220ms cubic-bezier(0.22,1,0.36,1);"/>
+        </svg>
+        <div class="tap-inner">
+          <div class="tap-word" id="tapWord">Ready</div>
+          <div class="tap-prog">
+            <span aria-hidden="true">8 of 8</span>
+            <span id="tapProg">0 of 8</span>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="sec-btn full" id="tapBtn" onclick="toggleTapTrain()">Start · 8 taps</button>
+      <div class="sheet-note" id="tapNote" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Sheet (wide balanced 2-column layout — zero clipping, zero scroll on 1366x768) -->
+<div class="backdrop" id="setSheet" inert aria-hidden="true" onclick="if(event.target===this) closeSheets()">
+  <div class="sheet sheet-wide" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="setTitle">Settings</h2>
+      <button type="button" class="close-btn" onclick="closeSheets()" aria-label="Close settings">×</button>
+    </div>
+
+    <div class="sheet-grid">
+      <!-- Left column: Ring & Pointer -->
+      <div class="sheet-col">
+        <div class="col-kicker">Pointer &amp; ring</div>
+        <div class="row">
+          <div>
+            <div class="row-label" id="lblMag">Hover lock</div>
+            <div class="row-sub">Pauses auto-center while over a button.</div>
+          </div>
+          <button type="button" class="sw on" id="swMag" role="switch" aria-checked="true" aria-labelledby="lblMag" onclick="toggleMag()"></button>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label" id="lblAC">Return to center</div>
+            <div class="row-sub">Re-aligns cursor when resting in open space.</div>
+          </div>
+          <button type="button" class="sw" id="swAC" role="switch" aria-checked="false" aria-labelledby="lblAC" onclick="toggleAC()"></button>
+        </div>
+        <div class="row">
+          <div class="row-label">Rest delay</div>
+          <div class="seg" role="group" aria-label="Rest delay">
+            <button type="button" id="dQuick" aria-pressed="false" onclick="setDelay(0.8)">Quick</button>
+            <button type="button" id="dNorm" class="active" aria-pressed="true" onclick="setDelay(1.15)">Normal</button>
+            <button type="button" id="dLong" aria-pressed="false" onclick="setDelay(1.8)">Patient</button>
+          </div>
+        </div>
+        <div class="row" id="filterRow">
+          <div>
+            <div class="row-label">Motion filter</div>
+            <div class="row-sub">Compare live to pick what feels best.</div>
+          </div>
+          <div class="seg" role="group" aria-label="Motion filter">
+            <button type="button" id="fMad" class="active" aria-pressed="true" onclick="setFilter('madgwick')">Madgwick</button>
+            <button type="button" id="fVqf" aria-pressed="false" onclick="setFilter('vqf')">VQF</button>
+          </div>
+        </div>
+        <div class="range-wrap">
+          <div class="range-top">
+            <label class="row-label" for="thrSlider">Tap feel</label>
+            <span class="range-val" id="feelLabel">Balanced</span>
+          </div>
+          <div class="range-track-wrap">
+            <div class="range-track-bg" aria-hidden="true"></div>
+            <div class="range-track-fill" id="thrFill" style="width:73%;" aria-hidden="true"></div>
+            <input type="range" id="thrSlider" min="0.50" max="0.98" step="0.01" value="0.85" oninput="pushThr(this.value)">
+          </div>
+          <div class="range-ends" aria-hidden="true"><span>Light</span><span>Firm</span></div>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label">Flip direction</div>
+            <div class="row-sub">Reverse left/right or up/down aiming.</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="sec-btn" onclick="post('/api/flip-s3-x')">L/R</button>
+            <button type="button" class="sec-btn" onclick="post('/api/flip-s3-y')">U/D</button>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label" id="lblAutoAct">Auto-activate on connect</div>
+            <div class="row-sub">Turns on once your hand rests still.</div>
+          </div>
+          <button type="button" class="sw on" id="swAutoAct" role="switch" aria-checked="true" aria-labelledby="lblAutoAct" onclick="toggleAutoAct()"></button>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label" id="lblAuto">Launch at login</div>
+            <div class="row-sub">Runs quietly in your top bar.</div>
+          </div>
+          <button type="button" class="sw" id="swAuto" role="switch" aria-checked="false" aria-labelledby="lblAuto" onclick="toggleAuto()"></button>
+        </div>
+      </div>
+
+      <!-- Right column: Null 01 Voice -->
+      <div class="sheet-col">
+        <div class="col-kicker">Dictation</div>
+        <div class="voice-box">
+          <div class="voice-head">
+            <div style="min-width:0;flex:1;">
+              <div class="row-label" style="display:flex;align-items:center;gap:7px;">
+                <span class="voice-dot" id="voiceDot"></span>
+                <span>Null 01 Voice</span>
+                <span class="voice-badge" id="voiceStateLbl">Add key</span>
+              </div>
+              <div class="row-sub" id="voiceSub">Uses the ring’s mic so earbuds stay in stereo.</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <button type="button" class="sec-btn" id="voiceCancelBtn" style="display:none;" onclick="cancelVoice()">Cancel</button>
+              <button type="button" class="sec-btn" id="voiceTestBtn" onclick="toggleVoice()">Test</button>
+            </div>
+          </div>
+
+          <div class="voice-bars" id="voiceBars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+
+          <label class="field-lbl" for="voiceKeyIn">Groq API key</label>
+          <div class="voice-key-row">
+            <input type="password" id="voiceKeyIn" name="groq-api-key" class="key-in" autocomplete="off" spellcheck="false" placeholder="gsk_1234…">
+            <button type="button" class="sec-btn" onclick="saveVoiceKey()">Save</button>
+          </div>
+          <div class="key-hint" id="voiceKeyHint">Stored privately on this device. Free key at console.groq.com/keys</div>
+
+          <div class="voice-toggles">
+            <div class="row">
+              <div>
+                <div class="row-label" id="lblAutoPaste">Auto-paste into active app</div>
+                <div class="row-sub">Pastes straight where your cursor is blinking.</div>
+              </div>
+              <button type="button" class="sw on" id="swAutoPaste" role="switch" aria-checked="true" aria-labelledby="lblAutoPaste" onclick="toggleAutoPaste()"></button>
+            </div>
+            <div class="row" style="padding-bottom:0;">
+              <div>
+                <div class="row-label" id="lblCleanup">Smart punctuation &amp; cleanup</div>
+                <div class="row-sub">Removes “um/uh” and fixes capitalization.</div>
+              </div>
+              <button type="button" class="sw on" id="swCleanup" role="switch" aria-checked="true" aria-labelledby="lblCleanup" onclick="toggleCleanup()"></button>
+            </div>
+          </div>
+
+          <div class="voice-preview" id="voicePreview" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-foot">
+      <span>Null 01 · Private &amp; local</span>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button type="button" class="sec-btn" onclick="resetSettings()">Reset settings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { Daktil3D } from '/hand3d.js';
+
+const sim = new Daktil3D(document.getElementById('stage3d'));
+
+const GESTURES = [
+  { key: 'aim', title: 'Point to aim.', sub: 'Keep your hand relaxed and sweep gently.' },
+  { key: 'left_tap', title: 'Tap to click.', sub: 'Lightly touch your thumb to the ring. Twice to double-click.' },
+  { key: 'handshake', title: 'Roll to scroll.', sub: 'Turn like a handshake. Tilt to scroll, tap to right-click.' },
+  { key: 'voice_lift', title: 'Lift to speak.', sub: 'Raise your finger toward your face to dictate with Null 01 Voice.' },
+];
+
+let gIdx = 0, viewMode = 'demo';
+let isConn = false, liveHz = 0, cfgOS = false, curMag = true, curAC = false;
+let liveHandshake = false, liveVoice = false;
+let lastEvent = null, seededEvent = false, toastTimer = null, syncedInit = false, lastTrigger = null;
+let trainRunning = false, trainCount = 0, trainPhase = 'rest', trainTimer = null;
+
+const post = (url, body) => fetch(url, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}),
+}).then(r => r.json()).catch(() => ({}));
+window.post = post;
+
+window.openSheet = (id, triggerEl) => {
+  lastTrigger = triggerEl || document.activeElement;
+  closeSheets(false);
+  const el = document.getElementById(id);
+  el.inert = false;
+  el.setAttribute('aria-hidden', 'false');
+  el.classList.add('open');
+  const firstBtn = el.querySelector('.close-btn');
+  if (firstBtn) firstBtn.focus();
+};
+
+window.closeSheets = (restoreFocus = true) => {
+  if (rangeCalActive) post('/api/map-s3/cancel');
+  if (trainRunning) stopTapTrain(true);
+  document.querySelectorAll('.backdrop').forEach((b) => {
+    b.classList.remove('open');
+    b.inert = true;
+    b.setAttribute('aria-hidden', 'true');
+  });
+  if (restoreFocus && lastTrigger && typeof lastTrigger.focus === 'function') {
+    lastTrigger.focus();
+    lastTrigger = null;
+  }
+};
+
+window.setHand = (l) => {
+  sim.setLeftHand(l);
+  const bl = document.getElementById('handL');
+  const br = document.getElementById('handR');
+  bl.classList.toggle('active', l);
+  bl.setAttribute('aria-pressed', String(l));
+  br.classList.toggle('active', !l);
+  br.setAttribute('aria-pressed', String(!l));
+};
+
+window.setMode = (m) => {
+  viewMode = m;
+  const demo = m === 'demo';
+  sim.setLiveMode(!demo);
+  const bd = document.getElementById('modeDemo');
+  const bl = document.getElementById('modeLive');
+  bd.classList.toggle('active', demo);
+  bd.setAttribute('aria-pressed', String(demo));
+  bl.classList.toggle('active', !demo);
+  bl.setAttribute('aria-pressed', String(!demo));
+  updateCopy();
+};
+
+window.pickGesture = (i, focusTab = false) => {
+  gIdx = i;
+  viewMode = 'demo';
+  sim.setLiveMode(false);
+  sim.setGesture(GESTURES[i].key);
+  document.getElementById('modeDemo').classList.add('active');
+  document.getElementById('modeDemo').setAttribute('aria-pressed', 'true');
+  document.getElementById('modeLive').classList.remove('active');
+  document.getElementById('modeLive').setAttribute('aria-pressed', 'false');
+  document.getElementById('gThumb').style.transform = `translateX(${i * 100}%)`;
+  document.querySelectorAll('.g-tab').forEach((b, k) => {
+    const sel = k === i;
+    b.classList.toggle('active', sel);
+    b.setAttribute('aria-selected', String(sel));
+    b.setAttribute('tabindex', sel ? '0' : '-1');
+    if (sel && focusTab) b.focus();
+  });
+  updateCopy();
+};
+
+function updateCopy() {
+  const h = document.getElementById('headline');
+  const s = document.getElementById('subline');
+  if (curVoiceState === 'listening') {
+    h.textContent = 'Listening.';
+    s.textContent = 'Speak now — pauses stop automatically.';
+    return;
+  }
+  if (curVoiceState === 'transcribing') {
+    h.textContent = 'Thinking…';
+    s.textContent = 'Turning speech into text.';
+    return;
+  }
+  if (viewMode === 'live' && isConn) {
+    if (liveVoice) { h.textContent = 'Lift detected.'; s.textContent = 'Speak naturally.'; }
+    else if (liveHandshake) { h.textContent = 'Scroll & right-click.'; s.textContent = 'Tilt up or down, or tap once.'; }
+    else if (cfgOS) { h.textContent = 'Ready.'; s.textContent = 'Point to aim. Tap to click.'; }
+    else { h.textContent = 'Paused.'; s.textContent = 'Press Space to resume.'; }
+  } else {
+    h.textContent = GESTURES[gIdx].title;
+    s.textContent = GESTURES[gIdx].sub;
+  }
+}
+
+let curVoiceState = 'idle', curAutoPaste = true, curCleanup = true, voiceHasKey = false;
+function renderVoice(v) {
+  if (!v) return;
+  const st = v.state || 'idle';
+  const changed = st !== curVoiceState;
+  curVoiceState = st;
+  voiceHasKey = !!v.has_key;
+  curAutoPaste = v.auto_paste !== false;
+  curCleanup = v.cleanup_enabled !== false;
+
+  const dot = document.getElementById('voiceDot');
+  const badge = document.getElementById('voiceStateLbl');
+  const btn = document.getElementById('voiceTestBtn');
+  const barsWrap = document.getElementById('voiceBars');
+  const keyIn = document.getElementById('voiceKeyIn');
+  const swP = document.getElementById('swAutoPaste');
+  const swC = document.getElementById('swCleanup');
+  const prev = document.getElementById('voicePreview');
+
+  dot.className = 'voice-dot' + (st === 'listening' ? ' rec' : (st === 'transcribing' ? ' busy' : (voiceHasKey ? ' ok' : '')));
+  if (st === 'listening') badge.textContent = `Listening · ${Number(v.elapsed_s || 0).toFixed(1)}s`;
+  else if (st === 'transcribing') badge.textContent = 'Thinking…';
+  else if (st === 'pasted') badge.textContent = 'Pasted';
+  else if (st === 'copied') badge.textContent = 'Copied';
+  else if (st === 'error') badge.textContent = 'Error';
+  else badge.textContent = voiceHasKey ? 'Ready' : 'Add key';
+
+  btn.textContent = st === 'listening' ? 'Stop' : 'Test';
+  const cancelBtn = document.getElementById('voiceCancelBtn');
+  if (cancelBtn) cancelBtn.style.display = st === 'listening' ? 'inline-block' : 'none';
+  keyIn.placeholder = 'gsk_1234…';
+  const keyHint = document.getElementById('voiceKeyHint');
+  if (keyHint) keyHint.textContent = voiceHasKey
+    ? 'Key saved privately on this device. Paste a new key to replace it.'
+    : 'Stored privately on this device. Free key at console.groq.com/keys';
+  swP.classList.toggle('on', curAutoPaste);
+  swP.setAttribute('aria-checked', String(curAutoPaste));
+  swC.classList.toggle('on', curCleanup);
+  swC.setAttribute('aria-checked', String(curCleanup));
+
+  barsWrap.classList.toggle('active', st === 'listening');
+  if (Array.isArray(v.levels)) {
+    const spans = barsWrap.children;
+    for (let i = 0; i < spans.length; i++) {
+      const lv = Math.max(0.24, Math.min(1, Number(v.levels[i] || 0)));
+      spans[i].style.transform = `scaleY(${st === 'listening' ? lv : 0.26})`;
+    }
+  }
+  if (v.last_error && st === 'error') prev.textContent = v.last_error;
+  else if (v.last_text) prev.textContent = `“${v.last_text}”`;
+  else prev.textContent = '';
+  if (changed) updateCopy();
+}
+
+window.toggleVoice = async () => {
+  const d = await post('/api/voice/toggle', {});
+  if (d && d.voice) renderVoice(d.voice);
+};
+
+window.cancelVoice = async () => {
+  const d = await post('/api/voice/cancel', {});
+  if (d && d.voice) renderVoice(d.voice);
+  showToast('Voice cancelled');
+};
+
+window.saveVoiceKey = async () => {
+  const keyIn = document.getElementById('voiceKeyIn');
+  const val = keyIn.value.trim();
+  if (!val) { showToast('Paste your key first'); return; }
+  const d = await post('/api/voice/config', { api_key: val });
+  if (!d || !d.ok) { showToast('Could not save key'); return; }
+  keyIn.value = '';
+  if (d.voice) renderVoice(d.voice);
+  showToast('Voice key saved');
+};
+
+window.toggleAutoPaste = async () => {
+  const d = await post('/api/voice/config', { auto_paste: !curAutoPaste });
+  if (d && d.voice) renderVoice(d.voice);
+};
+
+window.toggleCleanup = async () => {
+  const d = await post('/api/voice/config', { cleanup_enabled: !curCleanup });
+  if (d && d.voice) renderVoice(d.voice);
+};
+
+let curAutoAct = true;
+async function syncAutoActive() {
+  try {
+    const r = await fetch('/api/auto-active');
+    const d = await r.json();
+    curAutoAct = d.enabled !== false;
+    const sw = document.getElementById('swAutoAct');
+    sw.classList.toggle('on', curAutoAct);
+    sw.setAttribute('aria-checked', String(curAutoAct));
+  } catch (_) {}
+}
+syncAutoActive();
+
+window.toggleAutoAct = async () => {
+  const d = await post('/api/auto-active', { enabled: !curAutoAct });
+  if (d && d.ok) {
+    curAutoAct = !!d.enabled;
+    const sw = document.getElementById('swAutoAct');
+    sw.classList.toggle('on', curAutoAct);
+    sw.setAttribute('aria-checked', String(curAutoAct));
+  }
+};
+
+let curAuto = false;
+async function syncAutostart() {
+  try {
+    const r = await fetch('/api/autostart');
+    const d = await r.json();
+    curAuto = !!d.enabled;
+    const sw = document.getElementById('swAuto');
+    sw.classList.toggle('on', curAuto);
+    sw.setAttribute('aria-checked', String(curAuto));
+  } catch (_) {}
+}
+syncAutostart();
+
+window.toggleAuto = async () => {
+  const d = await post('/api/autostart', { enabled: !curAuto });
+  if (d && d.ok) {
+    curAuto = !!d.enabled;
+    const sw = document.getElementById('swAuto');
+    sw.classList.toggle('on', curAuto);
+    sw.setAttribute('aria-checked', String(curAuto));
+  }
+};
+
+window.resetSettings = async () => {
+  if (!window.confirm('Reset all settings and calibration to default? Your Groq API key will be kept.')) return;
+  const d = await post('/api/reset-settings', {});
+  if (!d || !d.ok) { showToast('Reset failed'); return; }
+  const p = d.prefs || {};
+  const setSw = (id, on) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('on', !!on);
+    el.setAttribute('aria-checked', String(!!on));
+  };
+  curMag = p.snap_enabled !== false;
+  curAC = p.auto_center_enabled === true;
+  curAutoAct = p.auto_active_enabled !== false;
+  curAuto = false;
+  setSw('swMag', curMag);
+  setSw('swAC', curAC);
+  setSw('swAutoAct', curAutoAct);
+  setSw('swAuto', false);
+  if (d.voice) renderVoice(d.voice);
+  const delay = Number(p.auto_center_delay_s ?? 1.15);
+  [['dQuick', delay <= 0.95], ['dNorm', delay > 0.95 && delay < 1.5], ['dLong', delay >= 1.5]].forEach(([id, on]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('active', on);
+    el.setAttribute('aria-pressed', String(on));
+  });
+  const isVqf = p.motion_filter === 'vqf';
+  const fm = document.getElementById('fMad'), fv = document.getElementById('fVqf');
+  if (fm && fv) {
+    fm.classList.toggle('active', !isVqf); fm.setAttribute('aria-pressed', String(!isVqf));
+    fv.classList.toggle('active', isVqf); fv.setAttribute('aria-pressed', String(isVqf));
+  }
+  const thr = Number(p.fire_thr ?? 0.86);
+  const sl = document.getElementById('thrSlider');
+  if (sl) {
+    sl.value = thr;
+    document.getElementById('thrFill').style.width = `${Math.max(0, Math.min(100, ((thr - 0.5) / 0.48) * 100))}%`;
+    document.getElementById('feelLabel').textContent = thr < 0.72 ? 'Light' : (thr > 0.88 ? 'Firm' : 'Balanced');
+  }
+  // Reset Calibrate sheet UI cleanly
+  rangeCalActive = false;
+  rangeCalDoneOnce = false;
+  document.getElementById('calSub').textContent = '4 quick sweeps (~5 sec).';
+  document.getElementById('calStartBtn').textContent = 'Start';
+  document.querySelectorAll('#calDirs .cal-dir').forEach((el) => el.classList.remove('done', 'active', 'moving'));
+  document.getElementById('tapWord').textContent = 'Ready';
+  document.getElementById('tapProg').textContent = `0 of ${TAP_TOTAL}`;
+  document.getElementById('tapArc').style.strokeDashoffset = CIRC;
+  document.getElementById('tapBtn').textContent = `Start · ${TAP_TOTAL} taps`;
+  document.getElementById('tapNote').textContent = '';
+  showToast('All settings reset');
+};
+
+window.toggleMouse = () => post('/api/config', { stage: 3, os_mouse: !cfgOS });
+window.toggleMag = () => post('/api/snap', { enabled: !curMag });
+window.toggleAC = () => post('/api/pointer/auto-center', { enabled: !curAC });
+window.recenter = () => { post('/api/center'); showToast('Recentered'); };
+window.setDelay = (d) => {
+  post('/api/pointer/auto-center', { delay_s: d });
+  [['dQuick', d <= 0.95], ['dNorm', d > 0.95 && d < 1.5], ['dLong', d >= 1.5]].forEach(([id, on]) => {
+    const el = document.getElementById(id);
+    el.classList.toggle('active', on);
+    el.setAttribute('aria-pressed', String(on));
+  });
+};
+window.pushThr = (v) => {
+  const num = Number(v);
+  document.getElementById('thrFill').style.width = `${Math.max(0, Math.min(100, ((num - 0.5) / 0.48) * 100))}%`;
+  document.getElementById('feelLabel').textContent = num < 0.72 ? 'Light' : (num > 0.88 ? 'Firm' : 'Balanced');
+  post('/api/intent/tune', { fire_thr: num });
+};
+
+function showToast(text) {
+  const el = document.getElementById('toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 950);
+}
+
+// Roving tabindex arrow-key support on gesture tablist + global shortcuts
+document.getElementById('gestureTabs').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight') { e.preventDefault(); window.pickGesture((gIdx + 1) % 4, true); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); window.pickGesture((gIdx + 3) % 4, true); }
+  else if (e.key === 'Home') { e.preventDefault(); window.pickGesture(0, true); }
+  else if (e.key === 'End') { e.preventDefault(); window.pickGesture(3, true); }
+});
+
+window.addEventListener('keydown', (e) => {
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+  const typing = tag === 'input' || tag === 'textarea' || (e.target && e.target.isContentEditable);
+  if (e.key === 'Escape') {
+    if (curVoiceState === 'listening') { window.cancelVoice(); return; }
+    closeSheets();
+    return;
+  }
+  if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+
+  const k = e.key.toLowerCase();
+  const openEl = document.querySelector('.backdrop.open');
+
+  // Strictly 1 key = 1 meaning everywhere (zero conflicting modal remaps!)
+  if (e.key === '?' || e.key === '/' || e.code === 'Slash') {
+    e.preventDefault();
+    if (openEl && openEl.id === 'keysSheet') closeSheets();
+    else openSheet('keysSheet', document.getElementById('btnOpenKeys'));
+    return;
+  }
+  if (k === 's') {
+    e.preventDefault();
+    if (openEl && openEl.id === 'setSheet') closeSheets();
+    else openSheet('setSheet', document.getElementById('btnOpenSet'));
+    return;
+  }
+  if (k === 'k') {
+    e.preventDefault();
+    if (openEl && openEl.id === 'calSheet') closeSheets();
+    else openSheet('calSheet', document.getElementById('btnOpenCal'));
+    return;
+  }
+
+  // Inside popups, native Tab / Shift+Tab / Enter / Space control focused elements cleanly.
+  if (openEl) return;
+
+  if (e.key >= '1' && e.key <= '4') window.pickGesture(Number(e.key) - 1);
+  else if (e.code === 'Space') { e.preventDefault(); window.toggleMouse(); }
+  else if (k === 'c') window.recenter();
+  else if (k === 'v') { window.toggleVoice(); showToast(curVoiceState === 'listening' ? 'Stopping voice' : 'Listening'); }
+  else if (k === 'd') window.setMode(viewMode === 'demo' ? 'live' : 'demo');
+  else if (k === 'h') window.setHand(!document.getElementById('handL').classList.contains('active'));
+  else if (k === 'x') { post('/api/flip-s3-x'); showToast('Flipped L/R'); }
+  else if (k === 'y') { post('/api/flip-s3-y'); showToast('Flipped U/D'); }
+  else if (k === 'r') { window.toggleAC(); showToast(curAC ? 'Return to center off' : 'Return to center on'); }
+});
+
+// 4-sweep Aim range calibration (snappy ~5s, real completion + cancel)
+let rangeCalActive = false, rangeCalDoneOnce = false;
+function renderRangeCal(s3) {
+  const sub = document.getElementById('calSub');
+  const btn = document.getElementById('calStartBtn');
+  const dirs = document.querySelectorAll('#calDirs .cal-dir');
+  const wasActive = rangeCalActive;
+  rangeCalActive = !!s3.active;
+
+  if (rangeCalActive) {
+    const step = Number(s3.step || 1);
+    const deg = Number(s3.live_deg || 0);
+    sub.textContent = s3.moving && deg >= 1
+      ? `${s3.prompt || 'Keep moving…'} (${deg.toFixed(0)}°)`
+      : (s3.prompt || 'Move smoothly, then pause');
+    btn.textContent = 'Cancel';
+    dirs.forEach((el, idx) => {
+      el.classList.toggle('done', idx < step - 1);
+      el.classList.toggle('active', idx === step - 1);
+      el.classList.toggle('moving', idx === step - 1 && !!s3.moving);
+    });
+    return;
+  }
+
+  if (wasActive) {
+    const ok = s3.result && s3.result.ok;
+    if (ok) {
+      rangeCalDoneOnce = true;
+      sub.textContent = 'Saved — aiming updated.';
+      btn.textContent = 'Redo';
+      dirs.forEach((el) => { el.classList.add('done'); el.classList.remove('active', 'moving'); });
+      sim.triggerPulse(0x30d158);
+      showToast('Range saved');
+    } else if (s3.result && !s3.result.ok) {
+      sub.textContent = s3.result.message || 'Sweep a bit farther and try again.';
+      btn.textContent = 'Try again';
+      dirs.forEach((el) => el.classList.remove('done', 'active', 'moving'));
+    } else {
+      sub.textContent = rangeCalDoneOnce ? 'Saved — aiming updated.' : 'Cancelled.';
+      btn.textContent = rangeCalDoneOnce ? 'Redo' : 'Start';
+      dirs.forEach((el) => el.classList.toggle('done', rangeCalDoneOnce) || el.classList.remove('active', 'moving'));
+    }
+  }
+}
+
+window.toggleRangeCal = async () => {
+  const sub = document.getElementById('calSub');
+  const btn = document.getElementById('calStartBtn');
+  if (rangeCalActive) {
+    await post('/api/map-s3/cancel');
+    rangeCalActive = false;
+    sub.textContent = 'Cancelled.';
+    btn.textContent = rangeCalDoneOnce ? 'Redo' : 'Start';
+    document.querySelectorAll('#calDirs .cal-dir').forEach((el) => el.classList.remove('active', 'moving'));
+    return;
+  }
+  if (!isConn || liveHz < 20) { sub.textContent = 'Connect your ring first.'; return; }
+  const d = await post('/api/map-s3');
+  if (!d || !d.ok) {
+    sub.textContent = (d && d.error) ? d.error : 'Could not start. Hold still and retry.';
+    return;
+  }
+  rangeCalDoneOnce = false;
+  if (d.s3_cal) renderRangeCal(d.s3_cal);
+};
+
+// 8-tap personal training (~10s total, clean finish + cancel on close)
+const CIRC = 326.73;
+const TAP_TOTAL = 8;
+window.setFilter = (name) => {
+  post('/api/pointer/filter', { filter: name });
+  const isVqf = name === 'vqf';
+  document.getElementById('fMad').classList.toggle('active', !isVqf);
+  document.getElementById('fMad').setAttribute('aria-pressed', String(!isVqf));
+  document.getElementById('fVqf').classList.toggle('active', isVqf);
+  document.getElementById('fVqf').setAttribute('aria-pressed', String(isVqf));
+  showToast(isVqf ? 'Filter: VQF' : 'Filter: Madgwick');
+};
+window.toggleTapTrain = () => (trainRunning ? stopTapTrain(true) : startTapTrain());
+async function startTapTrain() {
+  const note = document.getElementById('tapNote');
+  if (!isConn || liveHz < 20) { note.textContent = 'Connect your ring first.'; return; }
+  const tag = Math.floor(Date.now() / 1000) % 100000;
+  const d = await post('/api/dataset/start', {
+    session_id: 'intent_left_click_p' + tag, rewear_id: 'personal_' + tag,
+    posture: 'personal_cal', placement: 'index_finger_proximal', firmware_version: 'v2.8.3',
+  });
+  if (!d || !d.ok) { note.textContent = 'Could not start training.'; return; }
+  trainRunning = true; trainCount = 0; trainPhase = 'rest';
+  document.getElementById('tapArc').style.strokeDashoffset = CIRC;
+  document.getElementById('tapWord').textContent = 'Ready';
+  document.getElementById('tapProg').textContent = `0 of ${TAP_TOTAL}`;
+  document.getElementById('tapBtn').textContent = 'Cancel';
+  note.textContent = 'Tap lightly when the circle lights green.';
+  post('/api/dataset/gt', { target_x: 0.5, target_y: 0.5, target_vx: 0, target_vy: 0, drill_type: 'intent_capture', intent_label: 0 });
+  trainTimer = setTimeout(tickTap, 600);
+}
+function tickTap() {
+  if (!trainRunning) return;
+  const wrap = document.getElementById('tapWrap');
+  if (trainPhase === 'rest') {
+    if (trainCount >= TAP_TOTAL) { stopTapTrain(false); return; }
+    trainPhase = 'cue'; trainCount++;
+    wrap.classList.add('cue');
+    sim.triggerPulse(0x30d158);
+    document.getElementById('tapWord').textContent = 'Tap';
+    document.getElementById('tapProg').textContent = `${trainCount} of ${TAP_TOTAL}`;
+    document.getElementById('tapArc').style.strokeDashoffset = CIRC * (1 - trainCount / TAP_TOTAL);
+    post('/api/dataset/gt', { target_x: 0.5, target_y: 0.5, target_vx: 0, target_vy: 0, drill_type: 'intent_capture', intent_label: 1 });
+    trainTimer = setTimeout(tickTap, 550);
+  } else {
+    trainPhase = 'rest';
+    wrap.classList.remove('cue');
+    if (trainCount >= TAP_TOTAL) { stopTapTrain(false); return; }
+    document.getElementById('tapWord').textContent = 'Rest';
+    post('/api/dataset/gt', { target_x: 0.5, target_y: 0.5, target_vx: 0, target_vy: 0, drill_type: 'intent_capture', intent_label: 0 });
+    trainTimer = setTimeout(tickTap, 750);
+  }
+}
+async function stopTapTrain(cancelled = false) {
+  trainRunning = false;
+  if (trainTimer) { clearTimeout(trainTimer); trainTimer = null; }
+  document.getElementById('tapWrap').classList.remove('cue');
+  post('/api/dataset/gt', { target_x: 0.5, target_y: 0.5, target_vx: 0, target_vy: 0, drill_type: 'intent_capture', intent_label: 0 });
+  const d = await post('/api/dataset/stop');
+  if (cancelled) {
+    document.getElementById('tapWord').textContent = 'Ready';
+    document.getElementById('tapProg').textContent = `0 of ${TAP_TOTAL}`;
+    document.getElementById('tapArc').style.strokeDashoffset = CIRC;
+    document.getElementById('tapBtn').textContent = `Start · ${TAP_TOTAL} taps`;
+    document.getElementById('tapNote').textContent = 'Cancelled.';
+    return;
+  }
+  document.getElementById('tapWord').textContent = 'Done';
+  document.getElementById('tapBtn').textContent = 'Redo';
+  document.getElementById('tapNote').textContent = (d && d.ok) ? 'Saved to this computer.' : 'Not saved. Try again while connected.';
+  if (d && d.ok) showToast('Tap feel saved');
+}
+
+// Live SSE stream
+const ev = new EventSource('/api/stream');
+ev.onmessage = (e) => {
+  let t; try { t = JSON.parse(e.data); } catch (_) { return; }
+  isConn = !!t.connected;
+  liveHz = Number(t.hz || 0);
+  const it = t.intent || {}, ac = t.auto_center || {}, sn = t.snap || {}, cfg = t.cfg || {}, s3 = t.s3_cal || {};
+  if (t.voice) renderVoice(t.voice);
+
+  if (!syncedInit && it.fire_thr != null) {
+    syncedInit = true;
+    document.getElementById('thrSlider').value = it.fire_thr;
+    document.getElementById('thrFill').style.width = `${Math.max(0, Math.min(100, ((Number(it.fire_thr) - 0.5) / 0.48) * 100))}%`;
+    document.getElementById('feelLabel').textContent = it.fire_thr < 0.72 ? 'Light' : (it.fire_thr > 0.88 ? 'Firm' : 'Balanced');
+    if (ac.delay_s != null) {
+      [['dQuick', ac.delay_s <= 0.95], ['dNorm', ac.delay_s > 0.95 && ac.delay_s < 1.5], ['dLong', ac.delay_s >= 1.5]].forEach(([id, on]) => {
+        const el = document.getElementById(id);
+        el.classList.toggle('active', on);
+        el.setAttribute('aria-pressed', String(on));
+      });
+    }
+  }
+
+  document.getElementById('dot').classList.toggle('on', isConn);
+  document.getElementById('statusTxt').textContent = isConn ? 'Connected' : 'Searching';
+  const batEl = document.getElementById('batTxt');
+  if (isConn && t.battery_pct != null) { batEl.style.display = 'inline'; batEl.textContent = `\u00a0·\u00a0${t.battery_pct}%`; }
+  else batEl.style.display = 'none';
+
+  const rollDeg = Number(it.roll_delta_deg || 0);
+  const elevDeg = Number(it.elev_delta_deg || 0);
+  liveHandshake = !!it.handshake_mode;
+  liveVoice = !liveHandshake && elevDeg >= Number(it.voice_lift_deg || 45);
+  sim.updateLive({
+    rollDeg, elevDeg,
+    yawDeg: (Number(t.sim_x ?? 0.5) - 0.5) * 32,
+    handshake: liveHandshake, voice: liveVoice,
+    tapProb: (it.probs && it.probs[1]) || 0,
+  });
+
+  cfgOS = !!cfg.os_mouse;
+  const btn = document.getElementById('activeBtn');
+  btn.classList.toggle('on', cfgOS);
+  btn.setAttribute('aria-pressed', String(cfgOS));
+  btn.querySelector('.lbl-off').setAttribute('aria-hidden', String(cfgOS));
+  btn.querySelector('.lbl-on').setAttribute('aria-hidden', String(!cfgOS));
+  if (viewMode === 'live') updateCopy();
+  renderRangeCal(s3);
+  curMag = sn.enabled !== false; curAC = ac.enabled !== false;
+  if (t.motion_filter) {
+    const isVqf = t.motion_filter === 'vqf';
+    const fm = document.getElementById('fMad'), fv = document.getElementById('fVqf');
+    if (fm && fv) {
+      fm.classList.toggle('active', !isVqf);
+      fm.setAttribute('aria-pressed', String(!isVqf));
+      fv.classList.toggle('active', isVqf);
+      fv.setAttribute('aria-pressed', String(isVqf));
+      fv.disabled = t.vqf_available === false;
+    }
+  }
+  const swM = document.getElementById('swMag');
+  const swA = document.getElementById('swAC');
+  swM.classList.toggle('on', curMag);
+  swM.setAttribute('aria-checked', String(curMag));
+  swA.classList.toggle('on', curAC);
+  swA.setAttribute('aria-checked', String(curAC));
+
+  if (!seededEvent) {
+    seededEvent = true;
+    lastEvent = it.last_event || null;
+  } else if (it.last_event && it.last_event !== lastEvent) {
+    lastEvent = it.last_event;
+    sim.triggerPulse(it.last_event === 'right_click' ? 0xf5b942 : 0x30d158);
+    const label = { left_click: 'Click', right_click: 'Right-click', press_enter: 'Enter', notype_voice: 'Voice', voice_cancel: 'Cancelled' }[it.last_event] || '';
+    if (label) showToast(label);
+  }
+};
+</script>
+</body>
+</html>
