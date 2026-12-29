@@ -1,4 +1,4 @@
-"""Unit tests for XDG paths, legacy fallback, and private runtime directory permissions."""
+"""Unit tests for OS-native paths, legacy fallback, and private runtime directory permissions."""
 import os
 import stat
 import tempfile
@@ -30,11 +30,12 @@ class TestPaths(unittest.TestCase):
             new_file = os.path.join(new_dir, "settings.json")
             with open(old_file, "w", encoding="utf-8") as f:
                 f.write("{}")
-            with patch.dict(os.environ, {"XDG_CONFIG_HOME": xdg_cfg}, clear=False):
-                self.assertEqual(paths.resolve_config_file("settings.json", legacy_dir=old_dir), old_file)
-                with open(new_file, "w", encoding="utf-8") as f:
-                    f.write("{}")
-                self.assertEqual(paths.resolve_config_file("settings.json", legacy_dir=old_dir), new_file)
+            with patch.object(paths.sys, "platform", "linux"):
+                with patch.dict(os.environ, {"XDG_CONFIG_HOME": xdg_cfg}, clear=False):
+                    self.assertEqual(paths.resolve_config_file("settings.json", legacy_dir=old_dir), old_file)
+                    with open(new_file, "w", encoding="utf-8") as f:
+                        f.write("{}")
+                    self.assertEqual(paths.resolve_config_file("settings.json", legacy_dir=old_dir), new_file)
 
     def test_resolve_data_fallback_when_legacy_exists(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -42,12 +43,22 @@ class TestPaths(unittest.TestCase):
             legacy = os.path.join(tmp, "hand_map.json")
             with open(legacy, "w", encoding="utf-8") as f:
                 f.write("{}")
-            with patch.dict(os.environ, {"XDG_DATA_HOME": xdg_data}, clear=False):
-                self.assertEqual(paths.resolve_data_file("hand_map.json", legacy_fallback=legacy), legacy)
-                self.assertEqual(
-                    paths.resolve_data_file("missing.json"),
-                    os.path.join(xdg_data, "null01", "missing.json"),
-                )
+            with patch.object(paths.sys, "platform", "linux"):
+                with patch.dict(os.environ, {"XDG_DATA_HOME": xdg_data}, clear=False):
+                    self.assertEqual(paths.resolve_data_file("hand_map.json", legacy_fallback=legacy), legacy)
+                    self.assertEqual(
+                        paths.resolve_data_file("missing.json"),
+                        os.path.join(xdg_data, "null01", "missing.json"),
+                    )
+
+    def test_os_native_dirs(self):
+        with patch.object(paths.sys, "platform", "darwin"):
+            self.assertTrue(paths.config_dir().endswith(os.path.join("Library", "Application Support", "Null 01")))
+            self.assertTrue(paths.data_dir().endswith(os.path.join("Library", "Application Support", "Null 01")))
+        with patch.object(paths.sys, "platform", "win32"):
+            with patch.dict(os.environ, {"APPDATA": "/roam", "LOCALAPPDATA": "/local"}, clear=False):
+                self.assertEqual(paths.config_dir(), os.path.join("/roam", "Null 01"))
+                self.assertEqual(paths.data_dir(), os.path.join("/local", "Null 01"))
 
 
 if __name__ == "__main__":
