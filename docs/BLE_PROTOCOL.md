@@ -1,11 +1,12 @@
-# Null 01 — BLE Protocol Specification (`v2.8.3`)
+# Null 01 — BLE Protocol Specification (`v2.9.0`)
 
 This document defines the Bluetooth Low Energy (BLE) GATT protocol for the **Null 01** ring firmware (`firmware/null01_ring/null01_ring.ino`) on the **Seeed Studio XIAO nRF52840 Sense**.
 Use this specification to build compatible clients for Linux, macOS, Windows, Android, or Web Bluetooth.
 
 ## Connection Parameters
 
-- **Advertised device name:** `SilentBand` (kept in `v2.8.3` for backward compatibility with older clients).
+- **Advertised device name:** `SilentBand` (kept for backward compatibility with older clients).
+- **Standard HID Mouse:** `0x1812` (`BLE_APPEARANCE_HID_MOUSE = 0x03C2`) + Device Information Service (`0x180A`). Bonded hosts (Linux, macOS, Windows, mobile) connect natively with zero companion app running.
 - **PHY:** BLE 5.0 2M PHY (`BLE_GAP_PHY_2MBPS`).
 - **ATT MTU:** `247` bytes requested.
 - **Connection interval:** `10–12` units (`12.5–15 ms`, approximately `67–73 Hz` IMU notification rate).
@@ -72,12 +73,15 @@ Python struct format: `<HhB120s`
 | `0x03` | Scroll LED On | Sets the ring LED to amber |
 | `0x04` | Scroll LED Off | Sets the ring LED to cyan |
 | `0x05` | Sleep Now | Enters `SYSTEMOFF` deep sleep (ignored on USB-C or during voice) |
+| `0x06` | Claim Companion | Stops standalone HID mouse reports so the companion app owns cursor, clicks, scroll, and voice |
+| `0x07` | Release Companion | Returns control to standalone BLE HID mouse mode |
 
-## 4. Deep Sleep and Smart Wake (`v2.8.3`)
+## 4. Deep Sleep and Smart Wake (`v2.9.0`)
 
 - **IMU power rail:** The firmware drives `P1.08` with `NRF_GPIO_PIN_H0H1` high-drive output (`enableImuPowerH0H1()`) so the `LSM6DS3TR-C` rail stays stable after wake.
 - **Sleep condition:** The firmware tracks net gyro rotation in `500 ms` windows.
-- If rotation stays below `20°` for `90 s` while connected (`30 s` disconnected), the ring starts sleep mode.
+- If rotation stays below `20°` for `90 s` while connected (`60 s` disconnected), the ring starts sleep mode.
+- **LED codes:** Single red pulse (`1 s`) = searching. Red double-pulse (`1.6 s`) = low battery (`<15%`). Solid green = standalone HID mouse connected. Cyan/Amber/Magenta = companion mode (aim/scroll/voice).
 - Before `SYSTEMOFF`, the ring blinks blue three times, sends QSPI flash Deep Power-Down (`0xB9`), and arms `INT1` Wake-on-Motion (`LIR=0`).
 - Desk taps, keyboard use, and small bumps cause `1°` or less of rotation and do not reset the sleep timer.
 - The ring does not sleep while USB-C power is connected or while the voice stream is active.

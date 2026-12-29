@@ -11,10 +11,18 @@ Desktop app and firmware are versioned independently:
 ## [Unreleased]
 
 ### Added
+- **Firmware `v2.9.0` Dual-Mode BLE HID Mouse + Companion GATT:** Exposes standard BLE HID Mouse (`0x1812`) and Device Info (`0x180A`) alongside the custom Null 01 service (`19b10000-...`). Bonded hosts connect natively with zero app running; sending `CTRL 0x06` (or subscribing to `imuChar`) seamlessly switches to Companion mode with zero double-cursor.
+- Direct BlueZ D-Bus attach in `studio_server.py` so already-connected bonded HID rings attach immediately without scanning or dropping the OS mouse link.
+- BT 5.x-aware adaptive reconnect duty cycle, `60 s` disconnected wake window, distinct red single-pulse (searching) vs double-pulse (low battery) LEDs, and solid green standalone HID indicator.
 - Cross-platform input adapter (`daemon/input_backend.py`) with Linux `/dev/uinput`, experimental macOS `Quartz` (CoreGraphics), and experimental Windows `SendInput` (`ctypes`) backends plus OS clipboard dispatch (`pbcopy`, `clip`, `wl-copy`, `xclip`).
 - OS-native config and data paths in `daemon/paths.py` (Linux XDG, macOS `Application Support`, Windows `%APPDATA%` / `%LOCALAPPDATA%`).
 - 3-OS GitHub Actions test matrix (`ubuntu-latest`, `macos-latest`, `windows-latest`).
 - Unit tests in `tests/test_input_backend.py`.
+
+### Fixed
+- Tray menu `Quit` now reads `Quit (stops ring)` so users know `X` hides to the top bar.
+- `Reset settings` preserves `Launch at login` instead of disabling background auto-connect.
+- Removed duplicate `self._auto_active_pending = True` overwrite in `studio_server.py` and subscribed to `IMU_UUID` before reading battery level.
 
 ## [0.1.0] - 2026-12-29
 

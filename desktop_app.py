@@ -228,7 +228,7 @@ class Null01App:
 
         menu.append(Gtk.SeparatorMenuItem())
 
-        quit_item = Gtk.MenuItem(label="Quit")
+        quit_item = Gtk.MenuItem(label="Quit (stops ring)")
         quit_item.connect("activate", lambda *_: self.quit())
         menu.append(quit_item)
 

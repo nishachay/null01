@@ -1,5 +1,11 @@
-// Daktil / Null 01 Firmware v2.8.3 — Wireless Acoustic Click + Voice + Rock-Solid INT1 Deep Sleep.
-// Root-cause fix in v2.8.3 (proven live via silicon pin readback!):
+// Daktil / Null 01 Firmware v2.9.0 — Dual-Mode BLE HID Mouse + Companion GATT + INT1 Deep Sleep.
+// New in v2.9.0:
+//   - Standard BLE HID Mouse (BLEHidAdafruit + BLEDis) works on Linux, macOS, Windows, and mobile
+//     with ZERO companion app running! Auto-yields immediately when the Null 01 app connects
+//     (CTRL 0x06 or imuChar notify enabled) so the cursor never moves twice.
+//   - 60 s wake window (SLEEP_DISC_MS) + distinct red single-pulse (searching) vs double-pulse (low battery).
+//   - Soft-green LED indicates standalone OS mouse mode; Cyan/Amber/Magenta = Companion Studio mode.
+// Root-cause fix preserved from v2.8.3:
 //   - P1.08 (6D_PWR / IMU power) MUST use NRF_GPIO_PIN_H0H1 high-drive output (matching Seeed LSM6DS3.cpp!).
 //     Standard nrf_gpio_cfg_output() (S0S1) browned out the IMU rail (SDA=0, SCL=0 -> hung Wire1!).
 //   - TAP_CFG = 0x90 (LIR=0 non-latched INT1 pulse so INT1 can never stay stuck HIGH).
@@ -75,7 +81,9 @@ static unsigned long bootGraceMs = BOOT_GRACE_COLD_MS;
 
 LSM6DS3 myIMU(I2C_MODE, 0x6A);
 
+BLEDis bledis;
 BLEBas blebas;
+BLEHidAdafruit blehid;
 BLEService sbService("19b10000-e8f2-537e-4f6c-d104768a1214");
 BLECharacteristic imuChar("19b10001-e8f2-537e-4f6c-d104768a1214");
 BLECharacteristic audioChar("19b10002-e8f2-537e-4f6c-d104768a1214");
@@ -138,6 +146,13 @@ static volatile bool pdmWantStart = false;
 static volatile bool pdmWantStop = false;
 static volatile bool scrollLedOn = false;
 static volatile bool sleepNowReq = false;
+static volatile bool companionMode = false;
+static unsigned long connStartedMs = 0;
+static constexpr unsigned long COMPANION_GRACE_MS = 2000UL;
+static float hidBiasX = 0.0f, hidBiasY = 0.0f, hidBiasZ = 0.0f;
+static float hidAccumX = 0.0f, hidAccumY = 0.0f;
+static bool hidBtnDown = false;
+static unsigned long hidBtnReleaseMs = 0;
 static unsigned long voiceStartedMs = 0;
 static bool decimateToggle = false;
 
@@ -315,6 +330,14 @@ static void onCtrlWrite(uint16_t conn_hdl, BLECharacteristic* chr, uint8_t* data
     scrollLedOn = false;
   } else if (cmd == 0x05) {
     sleepNowReq = true;
+  } else if (cmd == 0x06) {
+    companionMode = true;
+    if (hidBtnDown) {
+      blehid.mouseButtonRelease();
+      hidBtnDown = false;
+    }
+  } else if (cmd == 0x07) {
+    companionMode = false;
   }
 }
 
@@ -516,7 +539,13 @@ void resetWindowAccumulators() {
 
 void onConnect(uint16_t conn_handle) {
   activeConnHandle = conn_handle;
-  lastParamReqMs = millis();
+  connStartedMs = millis();
+  companionMode = false;
+  hidBtnDown = false;
+  hidBtnReleaseMs = 0;
+  hidAccumX = 0.0f;
+  hidAccumY = 0.0f;
+  lastParamReqMs = connStartedMs;
   lastActiveMs = lastParamReqMs;
   activeWinStartMs = lastParamReqMs;
   pathWinDeg = 0.0f;
@@ -553,6 +582,9 @@ void onDisconnect(uint16_t conn_handle, uint8_t reason) {
   pdmWantStop = true;
   pdmWantStart = false;
   scrollLedOn = false;
+  companionMode = false;
+  hidBtnDown = false;
+  hidBtnReleaseMs = 0;
 }
 
 void setup() {
@@ -583,7 +615,7 @@ void setup() {
   delay(10); // let IMU rail & pull-ups stabilize before reading MD1_CFG!
   // Check MD1_CFG (0x5E) BEFORE myIMU.begin() overwrites it — 0x20 proves we just woke from our own deep sleep!
   uint8_t md1Before = rawI2cRead(0x6A, 0x5E);
-  Serial.printf("[Null01 v2.8.3] boot rr=0x%lX usb=%d md1=0x%02X whoami=0x%02X\n",
+  Serial.printf("[Null01 v2.9.0] boot rr=0x%lX usb=%d md1=0x%02X whoami=0x%02X\n",
                 (unsigned long)rr, usbNow ? 1 : 0, md1Before, rawI2cRead(0x6A, 0x0F));
   if (md1Before == 0x20 && !usbNow) {
     // Silent Smart Wake verify: BLE OFF, LED OFF — bias-gated path angle (NEVER cancels on back-and-forth shakes!)
@@ -627,7 +659,7 @@ void setup() {
   } else {
     bootGraceMs = BOOT_GRACE_COLD_MS;
   }
-  Serial.printf("[Null01 v2.8.3] rr=0x%lX md1=0x%02X usb=%d bat=%u%%\n",
+  Serial.printf("[Null01 v2.9.0] rr=0x%lX md1=0x%02X usb=%d bat=%u%%\n",
                 (unsigned long)rr, md1Before, usbNow ? 1 : 0, (unsigned)readBatteryPct());
 
   setLed(true, false, false);
@@ -662,9 +694,15 @@ void setup() {
   Bluefruit.Periph.setConnectCallback(onConnect);
   Bluefruit.Periph.setDisconnectCallback(onDisconnect);
 
+  bledis.setManufacturer("Null 01");
+  bledis.setModel("Null 01 Ring");
+  bledis.begin();
+
   blebas.begin();
   lastBatPct = readBatteryPct();
   blebas.write(lastBatPct);
+
+  blehid.begin();
 
   sbService.begin();
 
@@ -686,8 +724,10 @@ void setup() {
 
   Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
   Bluefruit.Advertising.addTxPower();
-  Bluefruit.Advertising.addService(sbService);
-  Bluefruit.ScanResponse.addName();
+  Bluefruit.Advertising.addAppearance(BLE_APPEARANCE_HID_MOUSE);
+  Bluefruit.Advertising.addService(blehid);
+  Bluefruit.Advertising.addName();
+  Bluefruit.ScanResponse.addService(sbService);
   Bluefruit.Advertising.restartOnDisconnect(true);
   Bluefruit.Advertising.setInterval(32, 244);
   Bluefruit.Advertising.setFastTimeout(30);
@@ -844,9 +884,79 @@ void loop() {
     }
   }
 
-  if (!imuChar.notifyEnabled()) {
+  bool daemonActive = companionMode || imuChar.notifyEnabled();
+
+  if (!daemonActive) {
+    // Release any pending standalone HID left-click
+    if (hidBtnDown && now >= hidBtnReleaseMs) {
+      blehid.mouseButtonRelease();
+      hidBtnDown = false;
+    }
+
+    // Wait briefly after connect so the companion app can claim exclusive control
+    // via CTRL 0x06 / imuChar notify before any standalone HID report fires.
+    if ((now - connStartedMs) >= COMPANION_GRACE_MS) {
+      if ((now - lastSendMs) >= SEND_PERIOD_MS && accCount > 0) {
+        lastSendMs = now;
+        float inv = 1.0f / (float)accCount;
+        float ax = (accAx * inv) * ACCEL_TO_MG;
+        float ay = (accAy * inv) * ACCEL_TO_MG;
+        float az = (accAz * inv) * ACCEL_TO_MG;
+        float gx = (accGx * inv) * GYRO_TO_DPS;
+        float gy = (accGy * inv) * GYRO_TO_DPS;
+        float gz = (accGz * inv) * GYRO_TO_DPS;
+
+        float gMagRaw = sqrtf(gx * gx + gy * gy + gz * gz);
+        if (gMagRaw < 6.0f) {
+          // Track rest gyro bias slowly so standalone cursor never drifts
+          hidBiasX = 0.96f * hidBiasX + 0.04f * gx;
+          hidBiasY = 0.96f * hidBiasY + 0.04f * gy;
+          hidBiasZ = 0.96f * hidBiasZ + 0.04f * gz;
+        }
+        gx -= hidBiasX;
+        gy -= hidBiasY;
+        gz -= hidBiasZ;
+
+        // Gravity-referenced yaw for horizontal aim + pitch for vertical aim
+        float aNorm = sqrtf(ax * ax + ay * ay + az * az);
+        float wYaw = (aNorm > 100.0f) ? ((gx * ax + gy * ay + gz * az) / aNorm) : gz;
+        float dxF = (fabsf(wYaw) > 3.5f) ? (-wYaw * 0.24f) : 0.0f;
+        float dyF = (fabsf(gy)   > 3.5f) ? ( gy   * 0.22f) : 0.0f;
+        hidAccumX += dxF;
+        hidAccumY += dyF;
+        int8_t mx = (int8_t)fmaxf(-127.0f, fminf(127.0f, truncf(hidAccumX)));
+        int8_t my = (int8_t)fmaxf(-127.0f, fminf(127.0f, truncf(hidAccumY)));
+        hidAccumX -= mx;
+        hidAccumY -= my;
+        if (mx != 0 || my != 0) {
+          blehid.mouseMove(mx, my);
+        }
+
+        if ((pendingFlags & 0x0001) && !hidBtnDown) {
+          blehid.mouseButtonPress(MOUSE_BUTTON_LEFT);
+          hidBtnDown = true;
+          hidBtnReleaseMs = now + 45UL;
+        }
+
+        unsigned long batPhase = now % 1600UL;
+        if (lastBatPct < 15 && (batPhase < 120UL || (batPhase >= 220UL && batPhase < 340UL))) {
+          setLed(true, false, false);  // Red double-pulse = low battery
+        } else if (now < tapLedUntil) {
+          setLed(false, false, true);  // Blue flash = standalone HID click
+        } else {
+          setLed(false, true, false);  // Solid green = standalone OS mouse mode
+        }
+        resetWindowAccumulators();
+      }
+      return;
+    }
+
     if (now < tapLedUntil) setLed(false, true, false);
     else setLed(false, false, true);
+    return;
+  }
+
+  if (!imuChar.notifyEnabled()) {
     return;
   }
 

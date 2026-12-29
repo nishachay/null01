@@ -1079,15 +1079,9 @@ class StudioApp:
         # Reset Voice toggles to default while preserving the saved Groq API key
         voice_st = self.voice.update_config({"auto_paste": True, "cleanup_enabled": True})
 
-        # Reset Launch at login (autostart) to default OFF
+        # Preserve Launch at login so resetting calibration/tuning never breaks background auto-connect
         as_dir = os.path.join(os.path.expanduser("~"), ".config", "autostart")
-        for fname in ("null01.desktop", "daktil.desktop"):
-            fpath = os.path.join(as_dir, fname)
-            if os.path.exists(fpath):
-                try:
-                    os.remove(fpath)
-                except OSError:
-                    pass
+        as_on = os.path.exists(os.path.join(as_dir, "null01.desktop")) or os.path.exists(os.path.join(as_dir, "daktil.desktop"))
 
         # Restore neutral engine gains while keeping current os_mouse active/paused state
         cur_os = bool(self.engine.cfg.get("os_mouse", False))
@@ -1102,7 +1096,7 @@ class StudioApp:
             "prefs": {**p, "motion_filter": self.motion_filter},
             "s3_sign_x": 1,
             "s3_sign_y": 1,
-            "autostart": False,
+            "autostart": as_on,
             "calibration_reset": True,
             "voice": voice_st,
         }
@@ -1142,23 +1136,29 @@ class StudioApp:
             except Exception:
                 pass
 
-        # Clear any stale OS-level BlueZ handle on cached ring MAC left behind by a prior crash/restart
-        # (never touches earbuds or any other Bluetooth device!)
-        startup_addr = _load_last_addr()
-        if startup_addr:
+        def _find_connected_ring(last_addr: str | None):
+            """Return a BlueZ BLEDevice if a bonded v2.9+ HID ring is already OS-connected."""
             try:
                 res = subprocess.run(
-                    ["bluetoothctl", "info", startup_addr],
-                    capture_output=True, text=True, timeout=2.5,
+                    ["bluetoothctl", "devices", "Connected"],
+                    capture_output=True, text=True, timeout=1.0,
                 )
-                if "Connected: yes" in (res.stdout or ""):
-                    subprocess.run(
-                        ["bluetoothctl", "disconnect", startup_addr],
-                        capture_output=True, timeout=2.5,
-                    )
-                    await asyncio.sleep(0.4)
+                if res.returncode != 0:
+                    return None
+                from bleak.backends.device import BLEDevice
+
+                for line in (res.stdout or "").splitlines():
+                    parts = line.split(None, 2)
+                    if len(parts) < 2 or parts[0] != "Device":
+                        continue
+                    addr = parts[1].upper()
+                    name = parts[2].strip() if len(parts) >= 3 else ""
+                    if (name in ACCEPTED_DEVICE_NAMES) or (last_addr and addr == last_addr):
+                        dbus_path = f"/org/bluez/hci0/dev_{addr.replace(':', '_')}"
+                        return BLEDevice(addr, name or DEVICE_NAME, details={"path": dbus_path, "props": {}})
             except Exception:
                 pass
+            return None
 
         bt_ver_cache: list[int | None] = [None]
 
@@ -1206,45 +1206,48 @@ class StudioApp:
         misses = 0
         while True:
             try:
-                self.engine.on_disconnect(f"Scanning for '{DEVICE_NAME}'...")
                 last_addr = _load_last_addr()
-                found_ev = asyncio.Event()
-                found_dev = {"dev": None}
+                # Fast path: attach immediately if the bonded HID ring is already OS-connected
+                dev = _find_connected_ring(last_addr)
+                if dev is None:
+                    self.engine.on_disconnect(f"Scanning for '{DEVICE_NAME}'...")
+                    found_ev = asyncio.Event()
+                    found_dev = {"dev": None}
 
-                def _on_adv(d, _ad) -> None:
-                    if found_ev.is_set():
-                        return
-                    if (d.name in ACCEPTED_DEVICE_NAMES) or (last_addr and d.address.upper() == last_addr):
-                        found_dev["dev"] = d
-                        found_ev.set()
+                    def _on_adv(d, _ad) -> None:
+                        if found_ev.is_set():
+                            return
+                        if (d.name in ACCEPTED_DEVICE_NAMES) or (last_addr and d.address.upper() == last_addr):
+                            found_dev["dev"] = d
+                            found_ev.set()
 
-                # Listen almost continuously when no earbuds/other BT devices are connected so
-                # wake-to-active feels instant; on BT 5.0+ keep a snappy earbud-safe cycle,
-                # and throttle more gently only on older BT 4.x shared-radio adapters.
-                earbuds_on = misses >= 2 and _has_other_bt_connected(last_addr)
-                if earbuds_on:
-                    scan_s, pause_s = (2.5, 1.0) if _bt_is_v5_plus() else (2.5, 4.0)
-                else:
-                    scan_s, pause_s = 6.0, 0.2
+                    # Listen almost continuously when no earbuds/other BT devices are connected so
+                    # wake-to-active feels instant; on BT 5.0+ keep a snappy earbud-safe cycle,
+                    # and throttle more gently only on older BT 4.x shared-radio adapters.
+                    earbuds_on = misses >= 2 and _has_other_bt_connected(last_addr)
+                    if earbuds_on:
+                        scan_s, pause_s = (2.5, 1.0) if _bt_is_v5_plus() else (2.5, 4.0)
+                    else:
+                        scan_s, pause_s = 6.0, 0.2
 
-                # Event-driven BlueZ scan: wakes the exact millisecond an adv packet arrives
-                async with BleakScanner(detection_callback=_on_adv):
-                    try:
-                        await asyncio.wait_for(found_ev.wait(), timeout=scan_s)
-                    except asyncio.TimeoutError:
-                        pass
+                    # Event-driven BlueZ scan: wakes the exact millisecond an adv packet arrives
+                    async with BleakScanner(detection_callback=_on_adv):
+                        try:
+                            await asyncio.wait_for(found_ev.wait(), timeout=scan_s)
+                        except asyncio.TimeoutError:
+                            pass
 
-                dev = found_dev["dev"]
-                if not dev:
-                    misses += 1
-                    msg = (
-                        "Ring off — waiting quietly (earbud-safe scan)"
-                        if earbuds_on
-                        else "Ring off — fast listening for wake..."
-                    )
-                    self.engine.on_disconnect(msg)
-                    await asyncio.sleep(pause_s)
-                    continue
+                    dev = found_dev["dev"]
+                    if not dev:
+                        misses += 1
+                        msg = (
+                            "Ring off — waiting quietly (earbud-safe scan)"
+                            if earbuds_on
+                            else "Ring off — fast listening for wake..."
+                        )
+                        self.engine.on_disconnect(msg)
+                        await asyncio.sleep(pause_s)
+                        continue
 
                 misses = 0
                 # Scanner is cleanly stopped before connect (avoids BlueZ scan+connect stall)
@@ -1281,6 +1284,11 @@ class StudioApp:
                     self._ble_loop_ref = asyncio.get_running_loop()
                     self._audio_char_ready = False
                     await client.start_notify(IMU_UUID, self.on_packet)
+                    # Claim Companion mode on v2.9+ dual-mode BLE HID firmware (no-op on v2.8.x)
+                    try:
+                        await client.write_gatt_char(CTRL_UUID, bytes([0x06]), response=False)
+                    except Exception:
+                        pass
                     try:
                         raw_b = await client.read_gatt_char(BAT_UUID)
                         if raw_b:
