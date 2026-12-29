@@ -49,7 +49,7 @@ cat > "$STAGE/usr/share/applications/null01.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=Null 01
-Comment=Button-free smart ring companion for Linux
+Comment=Smart ring for cursor, clicks, scroll, and dictation on Linux
 Exec=/usr/bin/null01
 Icon=null01
 Terminal=false
@@ -61,7 +61,7 @@ cat > "$STAGE/etc/xdg/autostart/null01.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=Null 01
-Comment=Button-free smart ring companion for Linux
+Comment=Smart ring for cursor, clicks, scroll, and dictation on Linux
 Exec=/usr/bin/null01 --tray
 Icon=null01
 StartupWMClass=null01
@@ -81,7 +81,7 @@ Maintainer: nishachay <nishachay@users.noreply.github.com>
 Homepage: https://github.com/nishachay/null01
 Depends: python3, python3-gi, python3-cairo, python3-requests, python3-bleak, python3-evdev, python3-numpy, gir1.2-gtk-3.0, gir1.2-webkit2-4.1, gir1.2-appindicator3-0.1, libnotify-bin
 Recommends: python3-onnxruntime, wl-clipboard, pipewire-bin
-Description: Null 01 — button-free smart ring companion for Linux
+Description: Null 01 — smart ring companion for Linux
  Native GTK 3 + WebKit2 companion app, floating click-through Mini HUD,
  system tray controller, and BLE motion/tap daemon for Null 01 smart rings.
  Optional Python filters (vqf, imufusion) can be installed via pip.

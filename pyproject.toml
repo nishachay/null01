@@ -1,7 +1,7 @@
 [project]
 name = "null01"
 version = "0.1.0"
-description = "Open-source button-free smart ring companion for Linux."
+description = "Smart ring that controls your cursor, clicks, scroll, and dictation on Linux."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.12"

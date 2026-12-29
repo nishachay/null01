@@ -23,7 +23,7 @@ cat > "$APP_DIR/null01.desktop" <<INNER
 [Desktop Entry]
 Type=Application
 Name=Null 01
-Comment=Button-free smart ring companion for Linux
+Comment=Smart ring for cursor, clicks, scroll, and dictation on Linux
 Exec=$BIN_DIR/null01
 Icon=null01
 Terminal=false
@@ -37,7 +37,7 @@ cat > "$AUTO_DIR/null01.desktop" <<INNER
 [Desktop Entry]
 Type=Application
 Name=Null 01
-Comment=Button-free smart ring companion for Linux
+Comment=Smart ring for cursor, clicks, scroll, and dictation on Linux
 Exec=$BIN_DIR/null01 --tray
 Icon=null01
 StartupWMClass=null01

@@ -1737,7 +1737,7 @@ class StudioApp:
                                 "[Desktop Entry]\n"
                                 "Type=Application\n"
                                 "Name=Null 01\n"
-                                "Comment=One ring. Zero buttons. No desk.\n"
+                                "Comment=Smart ring for cursor, clicks, scroll, and dictation on Linux\n"
                                 f"Exec={launcher} --tray\n"
                                 "Icon=null01\n"
                                 "StartupWMClass=null01\n"
