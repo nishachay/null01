@@ -295,7 +295,9 @@ class TestP0P1Regressions(unittest.TestCase):
         ptr.click_left(hold_s=0.045, non_blocking=True)
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         self.assertLess(elapsed_ms, 15.0)
-        time.sleep(0.07)
+        deadline = time.perf_counter() + 0.5
+        while ui_mock.write.call_count < 2 and time.perf_counter() < deadline:
+            time.sleep(0.01)
         self.assertGreaterEqual(ui_mock.write.call_count, 2)
         ptr.close()
 
