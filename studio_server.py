@@ -30,8 +30,7 @@ from daemon.stage1_engine import DEFAULT_STAGE1_CFG, Stage1Engine
 from daemon.linear_decoder import Linear2DPointer, StrokeDecoderCalibrator
 from daemon.relative_pointer import RelativeAxisPointer
 from daemon.stage3_controller import Stage3Controller
-from daemon.uinput_abs import AbsolutePointer
-from daemon.uinput_mouse import VirtualMouse
+from daemon.input_backend import create_absolute_pointer, create_relative_mouse
 from daemon.paths import config_dir, data_dir, resolve_config_file, resolve_data_file
 from daemon.vertical_controller import VerticalCalibrator, VerticalController
 
@@ -309,8 +308,8 @@ class StudioApp:
             self.engine.set_asymmetric_gains(None, None)
 
     def init_uinput(self) -> None:
-        self.mouse = VirtualMouse(name="Null 01 Virtual Mouse")
-        self.abs_ptr = AbsolutePointer(
+        self.mouse = create_relative_mouse(name="Null 01 Virtual Mouse")
+        self.abs_ptr = create_absolute_pointer(
             screen_w=int(self.hand_map.get("screen_w", 1366)),
             screen_h=int(self.hand_map.get("screen_h", 768)),
             name="Null 01 Absolute Pointer",

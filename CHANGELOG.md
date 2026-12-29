@@ -8,6 +8,14 @@ Desktop app and firmware are versioned independently:
 |---|---|---|
 | `0.1.0` | `v2.8.3` | Initial open-source release (BLE 5.0 72 Hz IMU, acoustic click, lift-to-speak voice, INT1 deep sleep). |
 
+## [Unreleased]
+
+### Added
+- Cross-platform input adapter (`daemon/input_backend.py`) with Linux `/dev/uinput`, experimental macOS `Quartz` (CoreGraphics), and experimental Windows `SendInput` (`ctypes`) backends plus OS clipboard dispatch (`pbcopy`, `clip`, `wl-copy`, `xclip`).
+- OS-native config and data paths in `daemon/paths.py` (Linux XDG, macOS `Application Support`, Windows `%APPDATA%` / `%LOCALAPPDATA%`).
+- 3-OS GitHub Actions test matrix (`ubuntu-latest`, `macos-latest`, `windows-latest`).
+- Unit tests in `tests/test_input_backend.py`.
+
 ## [0.1.0] - 2026-12-29
 
 ### Added

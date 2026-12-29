@@ -141,7 +141,8 @@ class VoiceConfigStore:
         tmp = f"{self.path}.tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(cur, f, indent=2)
-        os.chmod(tmp, stat.S_IRUSR | stat.S_IWUSR)
+        if os.name != "nt":
+            os.chmod(tmp, stat.S_IRUSR | stat.S_IWUSR)
         os.replace(tmp, self.path)
         return cur
 
@@ -151,43 +152,15 @@ class VoiceConfigStore:
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         with open(self.path, "w", encoding="utf-8") as f:
             json.dump(cur, f, indent=2)
-        os.chmod(self.path, stat.S_IRUSR | stat.S_IWUSR)
+        if os.name != "nt":
+            os.chmod(self.path, stat.S_IRUSR | stat.S_IWUSR)
 
 
 def _copy_to_clipboard(text: str) -> bool:
-    """Copy UTF-8 text to Wayland/X11 clipboard without blocking."""
-    if shutil.which("wl-copy"):
-        try:
-            proc = subprocess.Popen(
-                ["wl-copy"],
-                stdin=subprocess.PIPE,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            assert proc.stdin is not None
-            proc.stdin.write(text.encode("utf-8"))
-            proc.stdin.close()
-            proc.wait(timeout=1.5)
-            if proc.returncode == 0:
-                return True
-        except Exception:
-            pass
-    if shutil.which("xclip"):
-        try:
-            proc = subprocess.Popen(
-                ["xclip", "-selection", "clipboard"],
-                stdin=subprocess.PIPE,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            assert proc.stdin is not None
-            proc.stdin.write(text.encode("utf-8"))
-            proc.stdin.close()
-            proc.wait(timeout=1.5)
-            return proc.returncode == 0
-        except Exception:
-            pass
-    return False
+    """Copy UTF-8 text to the OS clipboard without blocking."""
+    from daemon.input_backend import copy_to_clipboard
+
+    return copy_to_clipboard(text)
 
 
 _ENTER_CMD_RE = re.compile(
@@ -342,7 +315,9 @@ class DaktilVoice:
         self.cfg = self.store.load()
         self._transcriber = transcriber
         self._clipboard_fn = clipboard_fn or _copy_to_clipboard
-        self._paste_key = _UInputPasteKey()
+        from daemon.input_backend import create_paste_key
+
+        self._paste_key = create_paste_key()
         self._paste_fn = paste_fn or self._paste_key.send_paste
         self._enter_fn = enter_fn or self._paste_key.send_enter
         self._recorder_cmd = recorder_cmd

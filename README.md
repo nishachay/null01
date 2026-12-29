@@ -4,11 +4,11 @@
 
 Control your cursor, clicks, scroll, and voice dictation with one finger.
 
-[![Stars](https://img.shields.io/github/stars/nishachay/null01?style=flat&label=stars&labelColor=121214&color=34343a)](https://github.com/nishachay/null01/stargazers) [![MIT](https://img.shields.io/badge/license-MIT-34343a?style=flat&labelColor=121214)](LICENSE) ![v2.8.3](https://img.shields.io/badge/firmware-v2.8.3-34343a?style=flat&labelColor=121214) ![Linux](https://img.shields.io/badge/platform-Linux-2c7a45?style=flat&labelColor=121214)
+[![Stars](https://img.shields.io/github/stars/nishachay/null01?style=flat&label=stars&labelColor=121214&color=34343a)](https://github.com/nishachay/null01/stargazers) [![MIT](https://img.shields.io/badge/license-MIT-34343a?style=flat&labelColor=121214)](LICENSE) ![v2.8.3](https://img.shields.io/badge/firmware-v2.8.3-34343a?style=flat&labelColor=121214)
 
 [Quick start](#quick-start) · [Flash the ring](#flash-the-ring) · [Build guide](hardware/DIY_BUILD.md) · [BLE protocol](docs/BLE_PROTOCOL.md) · [Design system](docs/DESIGN_SYSTEM.md)
 
-Null 01 is an open-source smart ring for Linux desktops.
+Null 01 is an open-source smart ring for desktop computers.
 Point your index finger to move the cursor.
 Tap the side of the ring with your thumb to click.
 Turn your hand like a handshake to scroll or send a right-click.
@@ -24,7 +24,8 @@ It sends motion, tap audio, and voice over BLE 5.0 to a local Python daemon.
 The daemon converts that data into cursor movement, clicks, scroll events, and dictated text.
 
 All firmware, desktop app code, ML models, BLE docs, and build guides use the MIT license.
-The desktop app runs on Ubuntu and Debian Linux today.
+The desktop app is tested on Ubuntu and Debian Linux today.
+The input layer includes experimental macOS `Quartz` and Windows `SendInput` backends.
 You can flash the ring firmware over USB-C from any OS.
 
 <p align="center"><img src="docs/media/ring-hardware.png" width="760" alt="Null 01 smart ring hardware"></p>
@@ -133,7 +134,7 @@ The script writes the package to `dist/null01_0.1.0_amd64.deb`.
 
 ```text
 app/            Companion UI (HTML, CSS, bundled fonts, offline Three.js)
-daemon/         BLE engine, VQF filter, 2x3 decoder, intent and voice modules
+daemon/         BLE engine, VQF filter, input backends, intent and voice modules
 desktop_app.py  GTK 3 + WebKit2 desktop window and tray indicator
 hud_overlay.py  Floating click-through Mini HUD (Cairo + GTK 3)
 firmware/       Arduino sketch for XIAO nRF52840 Sense (v2.8.3)
@@ -142,7 +143,7 @@ models/         ONNX models for tap detection and pointer comparison
 ml/             Dataset preparation scripts
 packaging/      App icon, udev rule, and .deb build script
 docs/           BLE protocol, design system, and UI media
-tests/          Unit tests (117 tests)
+tests/          Unit tests (122 tests)
 ```
 
 ## Known limits
@@ -151,7 +152,8 @@ tests/          Unit tests (117 tests)
 - Freehand sketches and small CAD edits need finer precision than an IMU ring gives.
 - Battery percentage uses a linear voltage estimate (`±10%`).
 - Voice dictation requires a free Groq API key.
-- The desktop app targets Ubuntu and Debian Linux through `/dev/uinput`.
+- The desktop window uses GTK 3 and WebKit2 on Linux.
+- The macOS `Quartz` and Windows `SendInput` input backends are experimental and need a native desktop window.
 
 ## License
 

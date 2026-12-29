@@ -15,8 +15,9 @@ class TestPaths(unittest.TestCase):
                 rt = paths.runtime_dir()
                 self.assertEqual(rt, os.path.join(tmp, "null01"))
                 self.assertTrue(os.path.isdir(rt))
-                mode = stat.S_IMODE(os.stat(rt).st_mode)
-                self.assertEqual(mode, 0o700)
+                if os.name != "nt":
+                    mode = stat.S_IMODE(os.stat(rt).st_mode)
+                    self.assertEqual(mode, 0o700)
 
     def test_resolve_config_prefers_null01_over_legacy(self):
         with tempfile.TemporaryDirectory() as tmp:

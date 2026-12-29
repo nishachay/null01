@@ -1,18 +1,21 @@
 [project]
 name = "null01"
 version = "0.1.0"
-description = "Smart ring that controls your cursor, clicks, scroll, and dictation on Linux."
+description = "Smart ring that controls your cursor, clicks, scroll, and dictation."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.12"
 dependencies = [
   "bleak>=3.0",
-  "evdev>=1.7",
+  "evdev>=1.7; sys_platform == 'linux'",
   "numpy>=1.26",
   "requests>=2.31",
 ]
 
 [project.optional-dependencies]
+macos = [
+  "pyobjc-framework-Quartz>=10.0; sys_platform == 'darwin'",
+]
 ml = [
   "onnxruntime>=1.18",
   "vqf>=2.0",

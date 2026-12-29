@@ -1,12 +1,14 @@
-# Null 01 runtime dependencies (tested versions on Ubuntu/Debian, Python 3.12+)
+# Null 01 runtime dependencies (tested versions, Python 3.12+)
 bleak==3.1.0
-evdev==2.0.0
+evdev==2.0.0; sys_platform == "linux"
 numpy==2.5.3
 requests==2.32.5
+# Optional macOS Quartz backend
+pyobjc-framework-Quartz>=10.0; sys_platform == "darwin"
 # Optional ML / orientation filters (daemon falls back cleanly if omitted)
 onnxruntime==1.30.0
 vqf==2.1.2
 imufusion==1.3.4
 # Dataset tooling (ml/)
 pyarrow==27.0.0
-# System GTK bindings are typically installed via apt (python3-gi, python3-cairo)
+# Linux GTK bindings are typically installed via apt (python3-gi, python3-cairo)

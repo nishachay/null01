@@ -48,8 +48,9 @@ class TestDaktilVoice(unittest.TestCase):
             try:
                 store = VoiceConfigStore(cfg_path)
                 store.save({"api_key": "test-secret-123", "auto_paste": False, "silence_s": 2.2})
-                mode = stat.S_IMODE(os.stat(cfg_path).st_mode)
-                self.assertEqual(mode, 0o600)
+                if os.name != "nt":
+                    mode = stat.S_IMODE(os.stat(cfg_path).st_mode)
+                    self.assertEqual(mode, 0o600)
 
                 v = DaktilVoice(config_path=cfg_path)
                 st = v.status()
