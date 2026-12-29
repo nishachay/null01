@@ -42,8 +42,8 @@ def runtime_dir() -> str:
     if xdg_rt and os.path.isdir(xdg_rt):
         path = os.path.join(xdg_rt, APP_DIR_NAME)
     else:
-        uid = os.getuid() if hasattr(os, "getuid") else 0
-        path = os.path.join(tempfile.gettempdir(), f"{APP_DIR_NAME}-{uid}")
+        user_tag = str(os.getuid()) if hasattr(os, "getuid") else (os.environ.get("USERNAME") or "user")
+        path = os.path.join(tempfile.gettempdir(), f"{APP_DIR_NAME}-{user_tag}")
     os.makedirs(path, mode=0o700, exist_ok=True)
     if os.name != "nt":
         try:

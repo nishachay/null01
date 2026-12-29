@@ -143,7 +143,7 @@ models/         ONNX models for tap detection and pointer comparison
 ml/             Dataset preparation scripts
 packaging/      App icon, udev rule, and .deb build script
 docs/           BLE protocol, design system, and UI media
-tests/          Unit tests (123 tests)
+tests/          Unit tests (124 tests)
 ```
 
 ## Known limits
