@@ -13,7 +13,7 @@ class VirtualMouse:
     plus REL_WHEEL_HI_RES (1/120 notch units) for smooth Wayland scrolling.
     """
 
-    def __init__(self, name: str = "SilentBand Virtual Mouse"):
+    def __init__(self, name: str = "Null 01 Virtual Mouse"):
         self.name = name
         self._hires_accum = 0
         rel_caps = [e.REL_X, e.REL_Y, e.REL_WHEEL]

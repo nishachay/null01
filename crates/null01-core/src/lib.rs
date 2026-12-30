@@ -45,7 +45,7 @@ impl CtrlCmd {
 
 /// Returns true for advertised BLE names belonging to a Null 01 ring.
 pub fn is_null01_device_name(name: &str) -> bool {
-    matches!(name.trim(), "Null 01" | "SilentBand")
+    name.trim() == "Null 01"
 }
 
 /// Decoded 20-byte IMU packet (`<IhhhhhhHH`).
@@ -317,7 +317,7 @@ mod tests {
     #[test]
     fn device_names_and_ctrl_bytes() {
         assert!(is_null01_device_name("Null 01"));
-        assert!(is_null01_device_name("SilentBand"));
+        assert!(!is_null01_device_name("SilentBand"));
         assert!(!is_null01_device_name("Mivi DuoPods Marathon"));
         assert_eq!(CtrlCmd::ClaimCompanion.as_bytes(), [0x06]);
         assert_eq!(CtrlCmd::ReleaseCompanion.as_bytes(), [0x07]);

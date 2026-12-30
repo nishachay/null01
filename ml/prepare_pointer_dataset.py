@@ -1,5 +1,5 @@
 """
-Milestone 2 Dataset Cleaner for Silent Band pointer_net.onnx.
+Dataset cleaner for Null 01 pointer_net.onnx.
 
 Implements the verified consensus fixes from THREE_WAY_AUDIT_SYNTHESIS.md:
   1. Drops stub / dead / weak sessions (s08, s10, s11, s13, s16, s18, s01, s03).

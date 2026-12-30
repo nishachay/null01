@@ -1,5 +1,5 @@
 """
-Milestone 5: On-demand 16 kHz PDM Mic (4:1 IMA ADPCM) -> PipeWire `SilentBand Mic` -> Notype.
+On-demand 16 kHz PDM Mic (4:1 IMA ADPCM) -> PipeWire `Null 01 Mic`.
 
 Design rules:
   - Mic stays OFF by default (zero battery waste, zero room-noise streaming).
@@ -101,15 +101,15 @@ class ImaAdpcmCodec:
 
 class PipeWireVirtualMic:
     """
-    Manages an on-demand PipeWire `SilentBand Mic` virtual source fed from BLE 0x02 audio.
+    Manages an on-demand PipeWire `Null 01 Mic` virtual source fed from BLE 0x02 audio.
     Mic defaults to OFF; call start() when Voice Mode triggers and stop() when done.
     """
 
     def __init__(
         self,
-        source_name: str = "silentband_mic",
-        description: str = "SilentBand Mic",
-        fifo_path: str = "/tmp/silentband_mic.pcm",
+        source_name: str = "null01_mic",
+        description: str = "Null 01 Mic",
+        fifo_path: str = "/tmp/null01_mic.pcm",
         sample_rate: int = 16000,
     ):
         self.source_name = source_name

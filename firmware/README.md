@@ -29,5 +29,5 @@ To flash the `.uf2` manually:
 
 ## Notes
 
-- Firmware advertises `Null 01` over BLE; the desktop daemon accepts both `Null 01` and legacy `SilentBand`.
+- Firmware advertises `Null 01` over BLE.
 - See [`docs/BLE_PROTOCOL.md`](../docs/BLE_PROTOCOL.md) for GATT UUIDs and packet formats.

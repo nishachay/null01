@@ -10,7 +10,7 @@
 //   - Checks notify return value before flashing blue / setting hidBtnDown, and retries
 //     mouseButtonRelease() cleanly if the BLE TX buffer is busy.
 // New in v2.9.2:
-//   - Advertises as "Null 01" over BLE (3 bytes shorter; companion accepts "Null 01" and "SilentBand").
+//   - Advertises as "Null 01" over BLE.
 //   - Standalone acoustic click (0x0008) now requires steady hand (gMag < 85 dps) and ignores
 //     the first 500 ms after entering standalone mode to cut false clicks from swings/PDM transients.
 //   - 260 ms standalone click cooldown; silicon tap (0x0001) bypasses gyro gate immediately.

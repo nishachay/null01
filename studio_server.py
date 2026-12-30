@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Silent Band Studio — Stage 1: Left & Right Only (Mudra-Link style local web app)
+Null 01 Studio — local companion server
 Zero extra dependencies beyond bleak + evdev. Serves UI on http://127.0.0.1:8765.
 """
 import asyncio
@@ -35,7 +35,7 @@ from daemon.paths import config_dir, data_dir, resolve_config_file, resolve_data
 from daemon.vertical_controller import VerticalCalibrator, VerticalController
 
 DEVICE_NAME = "Null 01"
-ACCEPTED_DEVICE_NAMES = ("Null 01", "SilentBand")
+ACCEPTED_DEVICE_NAMES = ("Null 01",)
 IMU_UUID = "19b10001-e8f2-537e-4f6c-d104768a1214"
 AUDIO_UUID = "19b10002-e8f2-537e-4f6c-d104768a1214"
 CTRL_UUID = "19b10003-e8f2-537e-4f6c-d104768a1214"

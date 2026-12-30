@@ -1,5 +1,5 @@
 """
-Production 6-Family Dataset Recorder for Silent Band v1.3.0.
+6-Family Dataset Recorder for Null 01.
 
 Exports Hugging Face-ready Parquet files matching PRODUCTION_AI_ARCHITECTURE.md §5:
   datasets/session_<id>_<timestamp>.parquet

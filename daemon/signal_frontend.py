@@ -1,5 +1,5 @@
 """
-Canonical Signal Front-End for Silent Band v1.3.0.
+Canonical Signal Front-End for Null 01.
 
 Transforms raw 20-byte BLE packets (<IhhhhhhHH, Firmware v2.2/v2.3) into a
 posture- and strap-twist-invariant 11-channel canonical stream:
@@ -71,7 +71,7 @@ def _normalize(v: Vec3) -> Optional[Vec3]:
 
 def unpack_imu_packet(data: bytes) -> Optional[dict]:
     """
-    Unpack a 20-byte Silent Band BLE IMU packet (<IhhhhhhHH).
+    Unpack a 20-byte Null 01 BLE IMU packet (<IhhhhhhHH).
     In Firmware v2.3, uint16 a2_raw holds 416 Hz peak inter-sample accel jerk (milli-g).
     """
     if len(data) != PKT_SIZE:

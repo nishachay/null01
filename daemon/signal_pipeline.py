@@ -1,7 +1,7 @@
 """
 Production 5-stage signal cleaner for normalized [0..1] IMU pointer channels.
 
-Fixes verified from live SilentBand Stage 2 telemetry audit:
+Fixes verified from live Null 01 telemetry audit:
   - Eliminates 1-packet BLE/tap spikes via 3-sample median pre-filter.
   - Eliminates boundary chatter/reversals via Schmitt-trigger hysteresis deadband.
   - Eliminates teleport jumps via physically-bounded slew-rate limiting.

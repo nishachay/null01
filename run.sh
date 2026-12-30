@@ -2,8 +2,6 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-DEVICE_MAC="${NULL01_MAC:-${SILENTBAND_MAC:-}}"
-
 if [ ! -w /dev/uinput ]; then
   echo "Error: /dev/uinput is not writable by $(id -un)." >&2
   echo "Install the udev rule once instead of chmod 0666:" >&2

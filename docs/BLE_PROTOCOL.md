@@ -5,7 +5,7 @@ Use this specification to build compatible clients for Linux, macOS, Windows, An
 
 ## Connection Parameters
 
-- **Advertised device name:** `Null 01` (clients accept both `Null 01` and legacy `SilentBand`).
+- **Advertised device name:** `Null 01`.
 - **Standard HID Mouse:** `0x1812` (`BLE_APPEARANCE_HID_MOUSE = 0x03C2`) + Device Information Service (`0x180A`). Bonded hosts (Linux, macOS, Windows, mobile) connect natively with zero companion app running.
 - **PHY:** BLE 5.0 2M PHY (`BLE_GAP_PHY_2MBPS`).
 - **ATT MTU:** `247` bytes requested.

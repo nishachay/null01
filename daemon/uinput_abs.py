@@ -24,7 +24,7 @@ class AbsolutePointer:
         self,
         screen_w: int = 1366,
         screen_h: int = 768,
-        name: str = "SilentBand Absolute Pointer",
+        name: str = "Null 01 Absolute Pointer",
     ):
         self.screen_w = max(100, int(screen_w))
         self.screen_h = max(100, int(screen_h))
