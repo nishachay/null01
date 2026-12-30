@@ -1,4 +1,9 @@
-// Null 01 Firmware v2.9.2 — Dual-Mode BLE HID Mouse + Filtered Acoustic Clicks + INT1 Deep Sleep.
+// Null 01 Firmware v2.9.3 — Dual-Mode BLE HID Mouse (Atomic Click Reports) + INT1 Deep Sleep.
+// Fixed in v2.9.3:
+//   - Combines mouse move + left-click into ONE atomic hid_mouse_report_t via mouseReport()
+//     instead of firing back-to-back notifications on the same 14 ms tick (fixes dropped clicks!).
+//   - Checks notify return value before flashing blue / setting hidBtnDown, and retries
+//     mouseButtonRelease() cleanly if the BLE TX buffer is busy.
 // New in v2.9.2:
 //   - Advertises as "Null 01" over BLE (3 bytes shorter; companion accepts "Null 01" and "SilentBand").
 //   - Standalone acoustic click (0x0008) now requires steady hand (gMag < 85 dps) and ignores
@@ -625,7 +630,7 @@ void setup() {
   delay(10); // let IMU rail & pull-ups stabilize before reading MD1_CFG!
   // Check MD1_CFG (0x5E) BEFORE myIMU.begin() overwrites it — 0x20 proves we just woke from our own deep sleep!
   uint8_t md1Before = rawI2cRead(0x6A, 0x5E);
-  Serial.printf("[Null01 v2.9.2] boot rr=0x%lX usb=%d md1=0x%02X whoami=0x%02X\n",
+  Serial.printf("[Null01 v2.9.3] boot rr=0x%lX usb=%d md1=0x%02X whoami=0x%02X\n",
                 (unsigned long)rr, usbNow ? 1 : 0, md1Before, rawI2cRead(0x6A, 0x0F));
   if (md1Before == 0x20 && !usbNow) {
     // Silent Smart Wake verify: BLE OFF, LED OFF — bias-gated path angle (NEVER cancels on back-and-forth shakes!)
@@ -669,7 +674,7 @@ void setup() {
   } else {
     bootGraceMs = BOOT_GRACE_COLD_MS;
   }
-  Serial.printf("[Null01 v2.9.2] rr=0x%lX md1=0x%02X usb=%d bat=%u%%\n",
+  Serial.printf("[Null01 v2.9.3] rr=0x%lX md1=0x%02X usb=%d bat=%u%%\n",
                 (unsigned long)rr, md1Before, usbNow ? 1 : 0, (unsigned)readBatteryPct());
 
   setLed(true, false, false);
@@ -897,10 +902,11 @@ void loop() {
   bool daemonActive = companionMode || imuChar.notifyEnabled();
 
   if (!daemonActive) {
-    // Release any pending standalone HID left-click
+    // Release any pending standalone HID left-click (retry until notify succeeds!)
     if (hidBtnDown && now >= hidBtnReleaseMs) {
-      blehid.mouseButtonRelease();
-      hidBtnDown = false;
+      if (blehid.mouseButtonRelease()) {
+        hidBtnDown = false;
+      }
     }
 
     // Wait briefly after connect so the companion app can claim exclusive control
@@ -956,21 +962,26 @@ void loop() {
         int8_t my = (int8_t)fmaxf(-127.0f, fminf(127.0f, truncf(hidAccumY)));
         hidAccumX -= mx;
         hidAccumY -= my;
-        if (mx != 0 || my != 0) {
-          blehid.mouseMove(mx, my);
-        }
 
         // Standalone click: silicon tap (0x0001) always fires; acoustic PDM click (0x0008)
         // requires steady hand (gMag < 85 dps) and skips the 500 ms PDM settle window.
         bool settled = (now - connStartedMs) >= (COMPANION_GRACE_MS + 500UL);
         bool siliconTap = (pendingFlags & 0x0001) != 0;
         bool acousticTap = settled && ((pendingFlags & 0x0008) != 0) && (gMagRaw < 85.0f);
-        if ((siliconTap || acousticTap) && !hidBtnDown && (now - hidLastClickMs) >= 260UL) {
-          blehid.mouseButtonPress(MOUSE_BUTTON_LEFT);
-          hidBtnDown = true;
-          hidBtnReleaseMs = now + 45UL;
-          hidLastClickMs = now;
-          tapLedUntil = now + 90UL;
+        bool fireClick = (siliconTap || acousticTap) && !hidBtnDown && (now - hidLastClickMs) >= 260UL;
+
+        // Send ONE atomic HID report combining movement + button state (never drops click!)
+        if (fireClick) {
+          bool ok = blehid.mouseReport(MOUSE_BUTTON_LEFT, mx, my, 0, 0);
+          Serial.printf("[hid] click ok=%d si=%d ac=%d g=%.1f\n", ok ? 1 : 0, siliconTap ? 1 : 0, acousticTap ? 1 : 0, gMagRaw);
+          if (ok) {
+            hidBtnDown = true;
+            hidBtnReleaseMs = now + 55UL;
+            hidLastClickMs = now;
+            tapLedUntil = now + 90UL;
+          }
+        } else if (mx != 0 || my != 0) {
+          blehid.mouseMove(mx, my);
         }
 
         unsigned long batPhase = now % 1600UL;

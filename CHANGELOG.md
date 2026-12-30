@@ -11,7 +11,7 @@ Desktop app and firmware are versioned independently:
 ## [Unreleased]
 
 ### Added
-- **Firmware `v2.9.2` Dual-Mode BLE HID Mouse + Companion GATT:** Advertises as `Null 01` alongside standard BLE HID Mouse (`0x1812`), Device Info (`0x180A`), and custom Null 01 service (`19b10000-...`). Bonded hosts connect natively with zero app running; sending `CTRL 0x06` (or subscribing to `imuChar`) switches to Companion mode with zero double-cursor. Standalone HID mode triggers left-clicks from silicon tap (`0x0001`) or gyro-gated acoustic PDM (`0x0008`, `gMag < 85 dps`, `500 ms` settle, `260 ms` cooldown).
+- **Firmware `v2.9.3` Dual-Mode BLE HID Mouse + Companion GATT:** Combines standalone move + click into one atomic `hid_mouse_report_t` (fixing dropped clicks when BLE TX queue is busy), checks notify return values before flashing blue, and retries button release cleanly. Advertises as `Null 01` with `CTRL 0x06`/`0x07` companion handoff and gyro-gated acoustic clicks.
 - Direct BlueZ D-Bus attach in `studio_server.py` so already-connected bonded HID rings attach immediately without scanning or dropping the OS mouse link.
 - BT 5.x-aware adaptive reconnect duty cycle, `60 s` disconnected wake window, distinct red single-pulse (searching) vs double-pulse (low battery) LEDs, and solid green standalone HID indicator.
 - Cross-platform input adapter (`daemon/input_backend.py`) with Linux `/dev/uinput`, experimental macOS `Quartz` (CoreGraphics), and experimental Windows `SendInput` (`ctypes`) backends plus OS clipboard dispatch (`pbcopy`, `clip`, `wl-copy`, `xclip`).

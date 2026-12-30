@@ -1,4 +1,4 @@
-# Null 01 Firmware (`v2.9.2`)
+# Null 01 Firmware (`v2.9.3`)
 
 Arduino sketch for the **Seeed Studio XIAO nRF52840 Sense** (`LSM6DS3TR-C` IMU, onboard PDM microphone, BLE 5.0).
 
