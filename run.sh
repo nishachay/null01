@@ -13,14 +13,7 @@ if [ ! -w /dev/uinput ]; then
   exit 1
 fi
 
-# Auto-recover from a stale BlueZ connection left by a crashed session
-if [ -n "$DEVICE_MAC" ] && command -v bluetoothctl >/dev/null 2>&1; then
-  if bluetoothctl info "$DEVICE_MAC" 2>/dev/null | grep -q "Connected: yes"; then
-    echo "Stale BlueZ session detected for $DEVICE_MAC — disconnecting..."
-    bluetoothctl disconnect "$DEVICE_MAC" >/dev/null 2>&1 || true
-    sleep 1
-  fi
-fi
+# Do not disconnect already-bonded v2.9+ BLE HID rings on startup; studio_server attaches directly.
 
 python3 -c "import bleak, evdev" 2>/dev/null || {
   echo "Missing Python dependencies (bleak, evdev). Install with:" >&2

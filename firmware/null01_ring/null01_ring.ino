@@ -1,4 +1,7 @@
-// Daktil / Null 01 Firmware v2.9.0 — Dual-Mode BLE HID Mouse + Companion GATT + INT1 Deep Sleep.
+// Daktil / Null 01 Firmware v2.9.1 — Dual-Mode BLE HID Mouse + Acoustic Clicks + INT1 Deep Sleep.
+// Fixed in v2.9.1:
+//   - Standalone BLE HID mode now uses BOTH on-ring acoustic PDM click (0x0008) AND silicon tap
+//     (0x0001) with a 220 ms debounce cooldown (v2.9.0 missed 0x0008 in standalone mode!).
 // New in v2.9.0:
 //   - Standard BLE HID Mouse (BLEHidAdafruit + BLEDis) works on Linux, macOS, Windows, and mobile
 //     with ZERO companion app running! Auto-yields immediately when the Null 01 app connects
@@ -153,6 +156,7 @@ static float hidBiasX = 0.0f, hidBiasY = 0.0f, hidBiasZ = 0.0f;
 static float hidAccumX = 0.0f, hidAccumY = 0.0f;
 static bool hidBtnDown = false;
 static unsigned long hidBtnReleaseMs = 0;
+static unsigned long hidLastClickMs = 0;
 static unsigned long voiceStartedMs = 0;
 static bool decimateToggle = false;
 
@@ -543,6 +547,7 @@ void onConnect(uint16_t conn_handle) {
   companionMode = false;
   hidBtnDown = false;
   hidBtnReleaseMs = 0;
+  hidLastClickMs = 0;
   hidAccumX = 0.0f;
   hidAccumY = 0.0f;
   lastParamReqMs = connStartedMs;
@@ -615,7 +620,7 @@ void setup() {
   delay(10); // let IMU rail & pull-ups stabilize before reading MD1_CFG!
   // Check MD1_CFG (0x5E) BEFORE myIMU.begin() overwrites it — 0x20 proves we just woke from our own deep sleep!
   uint8_t md1Before = rawI2cRead(0x6A, 0x5E);
-  Serial.printf("[Null01 v2.9.0] boot rr=0x%lX usb=%d md1=0x%02X whoami=0x%02X\n",
+  Serial.printf("[Null01 v2.9.1] boot rr=0x%lX usb=%d md1=0x%02X whoami=0x%02X\n",
                 (unsigned long)rr, usbNow ? 1 : 0, md1Before, rawI2cRead(0x6A, 0x0F));
   if (md1Before == 0x20 && !usbNow) {
     // Silent Smart Wake verify: BLE OFF, LED OFF — bias-gated path angle (NEVER cancels on back-and-forth shakes!)
@@ -659,7 +664,7 @@ void setup() {
   } else {
     bootGraceMs = BOOT_GRACE_COLD_MS;
   }
-  Serial.printf("[Null01 v2.9.0] rr=0x%lX md1=0x%02X usb=%d bat=%u%%\n",
+  Serial.printf("[Null01 v2.9.1] rr=0x%lX md1=0x%02X usb=%d bat=%u%%\n",
                 (unsigned long)rr, md1Before, usbNow ? 1 : 0, (unsigned)readBatteryPct());
 
   setLed(true, false, false);
@@ -898,6 +903,24 @@ void loop() {
     if ((now - connStartedMs) >= COMPANION_GRACE_MS) {
       if ((now - lastSendMs) >= SEND_PERIOD_MS && accCount > 0) {
         lastSendMs = now;
+
+        // Shared on-ring acoustic PDM click detector (0x0008) — required for taped/soft shells!
+        if (!voiceStreaming && pdmRunning) {
+          noInterrupts();
+          int32_t hPeak = winHfPeak;
+          uint64_t hSq = winHfSqSum;
+          uint32_t hCnt = winHfCount;
+          winHfPeak = 0;
+          winHfSqSum = 0;
+          winHfCount = 0;
+          interrupts();
+          float hRms = hCnt > 0 ? sqrtf((float)hSq / (float)hCnt) : 0.0f;
+          float hCrest = hRms > 1.0f ? ((float)hPeak / hRms) : 0.0f;
+          if (hPeak >= ACOUSTIC_HF_PEAK_MIN && hCrest >= ACOUSTIC_HF_CREST_MIN) {
+            pendingFlags |= 0x0008;
+          }
+        }
+
         float inv = 1.0f / (float)accCount;
         float ax = (accAx * inv) * ACCEL_TO_MG;
         float ay = (accAy * inv) * ACCEL_TO_MG;
@@ -932,10 +955,14 @@ void loop() {
           blehid.mouseMove(mx, my);
         }
 
-        if ((pendingFlags & 0x0001) && !hidBtnDown) {
+        // Fire standalone left-click on EITHER silicon tap (0x0001) OR acoustic click (0x0008)
+        bool wantClick = (pendingFlags & 0x0009) != 0;
+        if (wantClick && !hidBtnDown && (now - hidLastClickMs) >= 220UL) {
           blehid.mouseButtonPress(MOUSE_BUTTON_LEFT);
           hidBtnDown = true;
           hidBtnReleaseMs = now + 45UL;
+          hidLastClickMs = now;
+          tapLedUntil = now + 90UL;
         }
 
         unsigned long batPhase = now % 1600UL;

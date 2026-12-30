@@ -104,7 +104,7 @@ class Null01App:
         self._quitting = False
         self._updating_menu = False
 
-        # Start local engine only if not already running
+        # Start local engine only if not already running (window opens immediately, loads once ready)
         if not port_open():
             run_sh = os.path.join(ROOT, "run.sh")
             if os.path.exists(run_sh):
@@ -116,10 +116,6 @@ class Null01App:
                     start_new_session=True,
                 )
                 self.owns_engine = True
-            for _ in range(40):
-                if port_open():
-                    break
-                time.sleep(0.1)
 
         # Native GTK Window (no URL bar, no tabs, matte dark frame)
         # Set app ID / WM_CLASS so GNOME Wayland dock & overview show "Null 01" + custom icon (never desktop_app.py!)
@@ -154,7 +150,20 @@ class Null01App:
         bg.parse("#0b0b0c")
         self.view.set_background_color(bg)
         self.view.connect("context-menu", lambda *_: True)  # clean native feel
-        self.view.load_uri(URL)
+        self._app_loaded = False
+        self._wait_ticks = 0
+        self.view.connect("load-failed", self._on_load_failed)
+        if port_open():
+            self._app_loaded = True
+            self.view.load_uri(URL)
+        else:
+            self.view.load_html(
+                "<!doctype html><html><body style='margin:0;height:100vh;display:flex;"
+                "align-items:center;justify-content:center;background:#0b0b0c;color:#9a9aa2;"
+                "font:500 14px system-ui,-apple-system,sans-serif;'>Starting Null 01…</body></html>",
+                None,
+            )
+            GLib.timeout_add(150, self._wait_for_server)
 
         self.win.add(self.view)
         self.win.connect("delete-event", self._on_delete)
@@ -191,6 +200,33 @@ class Null01App:
         elif self.hud_proc is not None and self.hud_proc.poll() is None:
             self.hud_proc.terminate()
             self.hud_proc = None
+
+    def _wait_for_server(self) -> bool:
+        if self._quitting or self._app_loaded:
+            return False
+        self._wait_ticks += 1
+        if port_open():
+            self._app_loaded = True
+            self.view.load_uri(URL)
+            return False
+        if self._wait_ticks == 80:  # ~12 s without response
+            self.view.load_html(
+                "<!doctype html><html><body style='margin:0;height:100vh;display:flex;"
+                "flex-direction:column;gap:8px;align-items:center;justify-content:center;"
+                "background:#0b0b0c;color:#e5e5e8;font:500 14px system-ui,-apple-system,sans-serif;'>"
+                "<div>Could not start the Null 01 engine.</div>"
+                "<div style='color:#9a9aa2;font-weight:400;'>Still retrying… check that /dev/uinput and Python deps are installed.</div>"
+                "</body></html>",
+                None,
+            )
+        return True
+
+    def _on_load_failed(self, _view, _event, failing_uri, _err) -> bool:
+        if self._quitting or not failing_uri or not str(failing_uri).startswith(URL):
+            return False
+        self._app_loaded = False
+        GLib.timeout_add(300, self._wait_for_server)
+        return True
 
     def _build_tray(self) -> None:
         self.indicator = AppIndicator3.Indicator.new(
