@@ -6,9 +6,10 @@ Desktop app and firmware are versioned independently:
 
 | Desktop App | Firmware | Notes |
 |---|---|---|
+| `0.2.0` | `v2.9.4` | Dual-mode BLE HID mouse + Companion handoff, `Null 01` BLE name, `120 ms` click-freeze, startup splash/retry, cross-platform input layer, Rust core crate. |
 | `0.1.0` | `v2.8.3` | Initial open-source release (BLE 5.0 72 Hz IMU, acoustic click, lift-to-speak voice, INT1 deep sleep). |
 
-## [Unreleased]
+## [0.2.0] - 2026-12-30
 
 ### Added
 - **Firmware `v2.9.4` Dual-Mode BLE HID Mouse + Companion GATT:** Adds `120 ms` click-freeze + `(0, 0)` click-down motion and `5.5 dps` rest deadzone in standalone HID mode so real clicks never turn into micro-drags. Combines atomic `hid_mouse_report_t` clicks, retries button release if BLE TX queue is busy, advertises as `Null 01`, and supports `CTRL 0x06`/`0x07` companion handoff.
@@ -23,6 +24,8 @@ Desktop app and firmware are versioned independently:
 - Tray menu `Quit` now reads `Quit (stops ring)` so users know `X` hides to the top bar.
 - `Reset settings` preserves `Launch at login` instead of disabling background auto-connect.
 - Removed duplicate `self._auto_active_pending = True` overwrite in `studio_server.py` and subscribed to `IMU_UUID` before reading battery level.
+- Updated `README.md` and `docs/BLE_PROTOCOL.md` for `v0.2.0` / `v2.9.4`.
+- **Note:** `macOS` and `Windows` input backends in `daemon/input_backend.py` are experimental and CI/unit-tested; `desktop_app.py` targets Ubuntu/Debian Linux.
 
 ## [0.1.0] - 2026-12-29
 

@@ -4,7 +4,7 @@
 
 Control your cursor, clicks, scroll, and voice dictation with one finger.
 
-[![Stars](https://img.shields.io/github/stars/nishachay/null01?style=flat&label=stars&labelColor=121214&color=34343a)](https://github.com/nishachay/null01/stargazers) [![MIT](https://img.shields.io/badge/license-MIT-34343a?style=flat&labelColor=121214)](LICENSE) ![v2.8.3](https://img.shields.io/badge/firmware-v2.8.3-34343a?style=flat&labelColor=121214)
+[![Stars](https://img.shields.io/github/stars/nishachay/null01?style=flat&label=stars&labelColor=121214&color=34343a)](https://github.com/nishachay/null01/stargazers) [![MIT](https://img.shields.io/badge/license-MIT-34343a?style=flat&labelColor=121214)](LICENSE) ![v2.9.4](https://img.shields.io/badge/firmware-v2.9.4-34343a?style=flat&labelColor=121214)
 
 [Quick start](#quick-start) · [Flash the ring](#flash-the-ring) · [Build guide](hardware/DIY_BUILD.md) · [BLE protocol](docs/BLE_PROTOCOL.md) · [Design system](docs/DESIGN_SYSTEM.md)
 
@@ -34,14 +34,16 @@ You can flash the ring firmware over USB-C from any OS.
 
 ### Install on Ubuntu or Debian
 
-Download `null01_0.1.0_amd64.deb` from the release page, then run this command:
+Download `null01_0.2.0_amd64.deb` from the release page, then run this command:
 
 ```bash
-sudo apt install ./null01_0.1.0_amd64.deb
+sudo apt install ./null01_0.2.0_amd64.deb
 null01
 ```
 
 Wait until the status dot turns green.
+Keep Null 01 open in the top bar for calibrated aim, clicks, scroll, voice dictation, and the Mini HUD.
+If you close the app completely, standalone Bluetooth mouse mode provides basic pointer movement and left-click.
 When you close the window, Null 01 stays active in the top bar.
 The Mini HUD shows live mode and voice status when you work in other apps.
 The Mini HUD hides automatically when the Null 01 window has focus.
@@ -51,7 +53,7 @@ The Mini HUD hides automatically when the Null 01 window has focus.
 1. Connect the XIAO nRF52840 Sense to your computer with a USB-C cable.
 2. Press the onboard **Reset** button two times fast.
 3. Wait until the `XIAO-SENSE` USB drive appears.
-4. Copy `null01_v2.8.3.uf2` from the release page to `XIAO-SENSE`.
+4. Copy `null01_v2.9.4.uf2` from the release page to `XIAO-SENSE`.
 5. Disconnect the USB-C cable. The board restarts automatically.
 
 Read [`hardware/DIY_BUILD.md`](hardware/DIY_BUILD.md) for the shell guide and [`hardware/bom.csv`](hardware/bom.csv) for parts.
@@ -128,7 +130,7 @@ Build a Debian package:
 ./packaging/build_deb.sh
 ```
 
-The script writes the package to `dist/null01_0.1.0_amd64.deb`.
+The script writes the package to `dist/null01_0.2.0_amd64.deb`.
 
 ## Repository layout
 
@@ -137,7 +139,7 @@ app/            Companion UI (HTML, CSS, bundled fonts, offline Three.js)
 daemon/         BLE engine, VQF filter, input backends, intent and voice modules
 desktop_app.py  GTK 3 + WebKit2 desktop window and tray indicator
 hud_overlay.py  Floating click-through Mini HUD (Cairo + GTK 3)
-firmware/       Arduino sketch for XIAO nRF52840 Sense (v2.8.3)
+firmware/       Arduino sketch for XIAO nRF52840 Sense (v2.9.4)
 hardware/       DIY build guide and parts list
 models/         ONNX models for tap detection and pointer comparison
 ml/             Dataset preparation scripts

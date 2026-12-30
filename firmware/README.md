@@ -25,9 +25,9 @@ arduino-cli compile \
 To flash the `.uf2` manually:
 1. Connect the XIAO nRF52840 Sense over USB-C.
 2. Double-press the onboard **Reset** button.
-3. Copy `null01_v2.8.3.uf2` onto the `XIAO-SENSE` USB drive.
+3. Copy `null01_v2.9.4.uf2` onto the `XIAO-SENSE` USB drive.
 
 ## Notes
 
-- Firmware currently advertises `SilentBand` over BLE for backward compatibility; the desktop daemon accepts both `Null 01` and `SilentBand`.
+- Firmware advertises `Null 01` over BLE; the desktop daemon accepts both `Null 01` and legacy `SilentBand`.
 - See [`docs/BLE_PROTOCOL.md`](../docs/BLE_PROTOCOL.md) for GATT UUIDs and packet formats.
