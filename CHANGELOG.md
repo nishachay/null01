@@ -11,7 +11,7 @@ Desktop app and firmware are versioned independently:
 ## [Unreleased]
 
 ### Added
-- **Firmware `v2.9.3` Dual-Mode BLE HID Mouse + Companion GATT:** Combines standalone move + click into one atomic `hid_mouse_report_t` (fixing dropped clicks when BLE TX queue is busy), checks notify return values before flashing blue, and retries button release cleanly. Advertises as `Null 01` with `CTRL 0x06`/`0x07` companion handoff and gyro-gated acoustic clicks.
+- **Firmware `v2.9.4` Dual-Mode BLE HID Mouse + Companion GATT:** Adds `120 ms` click-freeze + `(0, 0)` click-down motion and `5.5 dps` rest deadzone in standalone HID mode so real clicks never turn into micro-drags. Combines atomic `hid_mouse_report_t` clicks, retries button release if BLE TX queue is busy, advertises as `Null 01`, and supports `CTRL 0x06`/`0x07` companion handoff.
 - Direct BlueZ D-Bus attach in `studio_server.py` so already-connected bonded HID rings attach immediately without scanning or dropping the OS mouse link.
 - BT 5.x-aware adaptive reconnect duty cycle, `60 s` disconnected wake window, distinct red single-pulse (searching) vs double-pulse (low battery) LEDs, and solid green standalone HID indicator.
 - Cross-platform input adapter (`daemon/input_backend.py`) with Linux `/dev/uinput`, experimental macOS `Quartz` (CoreGraphics), and experimental Windows `SendInput` (`ctypes`) backends plus OS clipboard dispatch (`pbcopy`, `clip`, `wl-copy`, `xclip`).

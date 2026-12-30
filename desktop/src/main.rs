@@ -17,7 +17,7 @@ struct ProtocolInfo {
 #[tauri::command]
 fn get_protocol_info() -> ProtocolInfo {
     ProtocolInfo {
-        firmware_target: "v2.9.3",
+        firmware_target: "v2.9.4",
         hid_service_uuid: HID_SERVICE_UUID,
         sb_service_uuid: SB_SERVICE_UUID,
         imu_char_uuid: IMU_CHAR_UUID,

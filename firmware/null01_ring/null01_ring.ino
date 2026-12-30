@@ -1,4 +1,9 @@
-// Null 01 Firmware v2.9.3 — Dual-Mode BLE HID Mouse (Atomic Click Reports) + INT1 Deep Sleep.
+// Null 01 Firmware v2.9.4 — Dual-Mode BLE HID Mouse (Click-Freeze + Atomic Reports) + INT1 Sleep.
+// Fixed in v2.9.4:
+//   - Freezes cursor motion while BTN_LEFT is held and for 120 ms after click (prevents tap-shockwave
+//     micro-drags that caused browsers/desktops to treat real clicks as drags!).
+//   - Tightens rest deadzone (3.5 -> 5.5 dps) so cursor sits rock-steady on small buttons.
+//   - Sends zero movement (0, 0) on the click-down report itself.
 // Fixed in v2.9.3:
 //   - Combines mouse move + left-click into ONE atomic hid_mouse_report_t via mouseReport()
 //     instead of firing back-to-back notifications on the same 14 ms tick (fixes dropped clicks!).
@@ -167,6 +172,7 @@ static float hidAccumX = 0.0f, hidAccumY = 0.0f;
 static bool hidBtnDown = false;
 static unsigned long hidBtnReleaseMs = 0;
 static unsigned long hidLastClickMs = 0;
+static unsigned long hidFreezeUntil = 0;
 static unsigned long voiceStartedMs = 0;
 static bool decimateToggle = false;
 
@@ -558,6 +564,7 @@ void onConnect(uint16_t conn_handle) {
   hidBtnDown = false;
   hidBtnReleaseMs = 0;
   hidLastClickMs = 0;
+  hidFreezeUntil = 0;
   hidAccumX = 0.0f;
   hidAccumY = 0.0f;
   lastParamReqMs = connStartedMs;
@@ -630,7 +637,7 @@ void setup() {
   delay(10); // let IMU rail & pull-ups stabilize before reading MD1_CFG!
   // Check MD1_CFG (0x5E) BEFORE myIMU.begin() overwrites it — 0x20 proves we just woke from our own deep sleep!
   uint8_t md1Before = rawI2cRead(0x6A, 0x5E);
-  Serial.printf("[Null01 v2.9.3] boot rr=0x%lX usb=%d md1=0x%02X whoami=0x%02X\n",
+  Serial.printf("[Null01 v2.9.4] boot rr=0x%lX usb=%d md1=0x%02X whoami=0x%02X\n",
                 (unsigned long)rr, usbNow ? 1 : 0, md1Before, rawI2cRead(0x6A, 0x0F));
   if (md1Before == 0x20 && !usbNow) {
     // Silent Smart Wake verify: BLE OFF, LED OFF — bias-gated path angle (NEVER cancels on back-and-forth shakes!)
@@ -674,7 +681,7 @@ void setup() {
   } else {
     bootGraceMs = BOOT_GRACE_COLD_MS;
   }
-  Serial.printf("[Null01 v2.9.3] rr=0x%lX md1=0x%02X usb=%d bat=%u%%\n",
+  Serial.printf("[Null01 v2.9.4] rr=0x%lX md1=0x%02X usb=%d bat=%u%%\n",
                 (unsigned long)rr, md1Before, usbNow ? 1 : 0, (unsigned)readBatteryPct());
 
   setLed(true, false, false);
@@ -952,16 +959,24 @@ void loop() {
         gz -= hidBiasZ;
 
         // Gravity-referenced yaw for horizontal aim + pitch for vertical aim
+        // 5.5 dps deadzone keeps the cursor rock-steady on small buttons while resting.
         float aNorm = sqrtf(ax * ax + ay * ay + az * az);
         float wYaw = (aNorm > 100.0f) ? ((gx * ax + gy * ay + gz * az) / aNorm) : gz;
-        float dxF = (fabsf(wYaw) > 3.5f) ? (-wYaw * 0.24f) : 0.0f;
-        float dyF = (fabsf(gy)   > 3.5f) ? ( gy   * 0.22f) : 0.0f;
-        hidAccumX += dxF;
-        hidAccumY += dyF;
-        int8_t mx = (int8_t)fmaxf(-127.0f, fminf(127.0f, truncf(hidAccumX)));
-        int8_t my = (int8_t)fmaxf(-127.0f, fminf(127.0f, truncf(hidAccumY)));
-        hidAccumX -= mx;
-        hidAccumY -= my;
+        bool frozen = hidBtnDown || (now < hidFreezeUntil);
+        int8_t mx = 0, my = 0;
+        if (frozen) {
+          hidAccumX = 0.0f;
+          hidAccumY = 0.0f;
+        } else {
+          float dxF = (fabsf(wYaw) > 5.5f) ? (-wYaw * 0.24f) : 0.0f;
+          float dyF = (fabsf(gy)   > 5.5f) ? ( gy   * 0.22f) : 0.0f;
+          hidAccumX += dxF;
+          hidAccumY += dyF;
+          mx = (int8_t)fmaxf(-127.0f, fminf(127.0f, truncf(hidAccumX)));
+          my = (int8_t)fmaxf(-127.0f, fminf(127.0f, truncf(hidAccumY)));
+          hidAccumX -= mx;
+          hidAccumY -= my;
+        }
 
         // Standalone click: silicon tap (0x0001) always fires; acoustic PDM click (0x0008)
         // requires steady hand (gMag < 85 dps) and skips the 500 ms PDM settle window.
@@ -970,17 +985,20 @@ void loop() {
         bool acousticTap = settled && ((pendingFlags & 0x0008) != 0) && (gMagRaw < 85.0f);
         bool fireClick = (siliconTap || acousticTap) && !hidBtnDown && (now - hidLastClickMs) >= 260UL;
 
-        // Send ONE atomic HID report combining movement + button state (never drops click!)
+        // Send atomic clean click (0, 0 motion!) and freeze cursor so click never turns into a drag.
         if (fireClick) {
-          bool ok = blehid.mouseReport(MOUSE_BUTTON_LEFT, mx, my, 0, 0);
+          bool ok = blehid.mouseButtonPress(MOUSE_BUTTON_LEFT);
           Serial.printf("[hid] click ok=%d si=%d ac=%d g=%.1f\n", ok ? 1 : 0, siliconTap ? 1 : 0, acousticTap ? 1 : 0, gMagRaw);
           if (ok) {
             hidBtnDown = true;
             hidBtnReleaseMs = now + 55UL;
             hidLastClickMs = now;
+            hidFreezeUntil = now + 120UL;
+            hidAccumX = 0.0f;
+            hidAccumY = 0.0f;
             tapLedUntil = now + 90UL;
           }
-        } else if (mx != 0 || my != 0) {
+        } else if (!frozen && (mx != 0 || my != 0)) {
           blehid.mouseMove(mx, my);
         }
 

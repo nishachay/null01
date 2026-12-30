@@ -1,4 +1,4 @@
-# Null 01 — BLE Protocol Specification (`v2.9.3`)
+# Null 01 — BLE Protocol Specification (`v2.9.4`)
 
 This document defines the Bluetooth Low Energy (BLE) GATT protocol for the **Null 01** ring firmware (`firmware/null01_ring/null01_ring.ino`) on the **Seeed Studio XIAO nRF52840 Sense**.
 Use this specification to build compatible clients for Linux, macOS, Windows, Android, or Web Bluetooth.
