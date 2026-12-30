@@ -1,4 +1,9 @@
-// Daktil / Null 01 Firmware v2.9.1 — Dual-Mode BLE HID Mouse + Acoustic Clicks + INT1 Deep Sleep.
+// Null 01 Firmware v2.9.2 — Dual-Mode BLE HID Mouse + Filtered Acoustic Clicks + INT1 Deep Sleep.
+// New in v2.9.2:
+//   - Advertises as "Null 01" over BLE (3 bytes shorter; companion accepts "Null 01" and "SilentBand").
+//   - Standalone acoustic click (0x0008) now requires steady hand (gMag < 85 dps) and ignores
+//     the first 500 ms after entering standalone mode to cut false clicks from swings/PDM transients.
+//   - 260 ms standalone click cooldown; silicon tap (0x0001) bypasses gyro gate immediately.
 // Fixed in v2.9.1:
 //   - Standalone BLE HID mode now uses BOTH on-ring acoustic PDM click (0x0008) AND silicon tap
 //     (0x0001) with a 220 ms debounce cooldown (v2.9.0 missed 0x0008 in standalone mode!).
@@ -620,7 +625,7 @@ void setup() {
   delay(10); // let IMU rail & pull-ups stabilize before reading MD1_CFG!
   // Check MD1_CFG (0x5E) BEFORE myIMU.begin() overwrites it — 0x20 proves we just woke from our own deep sleep!
   uint8_t md1Before = rawI2cRead(0x6A, 0x5E);
-  Serial.printf("[Null01 v2.9.1] boot rr=0x%lX usb=%d md1=0x%02X whoami=0x%02X\n",
+  Serial.printf("[Null01 v2.9.2] boot rr=0x%lX usb=%d md1=0x%02X whoami=0x%02X\n",
                 (unsigned long)rr, usbNow ? 1 : 0, md1Before, rawI2cRead(0x6A, 0x0F));
   if (md1Before == 0x20 && !usbNow) {
     // Silent Smart Wake verify: BLE OFF, LED OFF — bias-gated path angle (NEVER cancels on back-and-forth shakes!)
@@ -664,7 +669,7 @@ void setup() {
   } else {
     bootGraceMs = BOOT_GRACE_COLD_MS;
   }
-  Serial.printf("[Null01 v2.9.1] rr=0x%lX md1=0x%02X usb=%d bat=%u%%\n",
+  Serial.printf("[Null01 v2.9.2] rr=0x%lX md1=0x%02X usb=%d bat=%u%%\n",
                 (unsigned long)rr, md1Before, usbNow ? 1 : 0, (unsigned)readBatteryPct());
 
   setLed(true, false, false);
@@ -690,7 +695,7 @@ void setup() {
   Bluefruit.configPrphBandwidth(BANDWIDTH_MAX);
   Bluefruit.begin();
   Bluefruit.setTxPower(4);
-  Bluefruit.setName("SilentBand");
+  Bluefruit.setName("Null 01");
 #if BLE_100HZ_MODE
   Bluefruit.Periph.setConnInterval(8, 10);
 #else
@@ -955,9 +960,12 @@ void loop() {
           blehid.mouseMove(mx, my);
         }
 
-        // Fire standalone left-click on EITHER silicon tap (0x0001) OR acoustic click (0x0008)
-        bool wantClick = (pendingFlags & 0x0009) != 0;
-        if (wantClick && !hidBtnDown && (now - hidLastClickMs) >= 220UL) {
+        // Standalone click: silicon tap (0x0001) always fires; acoustic PDM click (0x0008)
+        // requires steady hand (gMag < 85 dps) and skips the 500 ms PDM settle window.
+        bool settled = (now - connStartedMs) >= (COMPANION_GRACE_MS + 500UL);
+        bool siliconTap = (pendingFlags & 0x0001) != 0;
+        bool acousticTap = settled && ((pendingFlags & 0x0008) != 0) && (gMagRaw < 85.0f);
+        if ((siliconTap || acousticTap) && !hidBtnDown && (now - hidLastClickMs) >= 260UL) {
           blehid.mouseButtonPress(MOUSE_BUTTON_LEFT);
           hidBtnDown = true;
           hidBtnReleaseMs = now + 45UL;

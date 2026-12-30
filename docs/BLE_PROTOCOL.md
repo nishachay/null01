@@ -1,11 +1,11 @@
-# Null 01 — BLE Protocol Specification (`v2.9.0`)
+# Null 01 — BLE Protocol Specification (`v2.9.2`)
 
 This document defines the Bluetooth Low Energy (BLE) GATT protocol for the **Null 01** ring firmware (`firmware/null01_ring/null01_ring.ino`) on the **Seeed Studio XIAO nRF52840 Sense**.
 Use this specification to build compatible clients for Linux, macOS, Windows, Android, or Web Bluetooth.
 
 ## Connection Parameters
 
-- **Advertised device name:** `SilentBand` (kept for backward compatibility with older clients).
+- **Advertised device name:** `Null 01` (clients accept both `Null 01` and legacy `SilentBand`).
 - **Standard HID Mouse:** `0x1812` (`BLE_APPEARANCE_HID_MOUSE = 0x03C2`) + Device Information Service (`0x180A`). Bonded hosts (Linux, macOS, Windows, mobile) connect natively with zero companion app running.
 - **PHY:** BLE 5.0 2M PHY (`BLE_GAP_PHY_2MBPS`).
 - **ATT MTU:** `247` bytes requested.
