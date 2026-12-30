@@ -15,3 +15,5 @@ stage1_config.json
 *.deb
 .DS_Store
 *.swp
+target/
+desktop/gen/

@@ -1,0 +1,16 @@
+[package]
+name = "null01-desktop"
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+description = "Null 01 cross-platform Tauri v2 desktop companion (no localhost HTTP server)."
+repository = "https://github.com/nishachay/null01"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+null01-core = { path = "../crates/null01-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["tray-icon"] }
