@@ -34,10 +34,10 @@ You can flash the ring firmware over USB-C from any OS.
 
 ### Install on Ubuntu or Debian
 
-Download `null01_0.2.0_amd64.deb` from the release page, then run this command:
+Download `null01_0.2.1_amd64.deb` from the release page, then run this command:
 
 ```bash
-sudo apt install ./null01_0.2.0_amd64.deb
+sudo apt install ./null01_0.2.1_amd64.deb
 null01
 ```
 
@@ -129,7 +129,7 @@ Build a Debian package:
 ./packaging/build_deb.sh
 ```
 
-The script writes the package to `dist/null01_0.2.0_amd64.deb`.
+The script writes the package to `dist/null01_0.2.1_amd64.deb`.
 
 ## Repository layout
 

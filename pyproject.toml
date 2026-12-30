@@ -1,6 +1,6 @@
 [project]
 name = "null01"
-version = "0.2.0"
+version = "0.2.1"
 description = "Smart ring that controls your cursor, clicks, scroll, and dictation."
 readme = "README.md"
 license = { file = "LICENSE" }

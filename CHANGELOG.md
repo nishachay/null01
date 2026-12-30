@@ -6,8 +6,15 @@ Desktop app and firmware are versioned independently:
 
 | Desktop App | Firmware | Notes |
 |---|---|---|
+| `0.2.1` | `v2.9.4` | Removed all legacy `SilentBand` and `Daktil` names from code, filenames, configs, and `.deb` package. |
 | `0.2.0` | `v2.9.4` | Dual-mode BLE HID mouse + Companion handoff, `Null 01` BLE name, `120 ms` click-freeze, startup splash/retry, cross-platform input layer, Rust core crate. |
 | `0.1.0` | `v2.8.3` | Initial open-source release (BLE 5.0 72 Hz IMU, acoustic click, lift-to-speak voice, INT1 deep sleep). |
+
+## [0.2.1] - 2026-12-30
+
+### Changed
+- Renamed all remaining legacy `SilentBand` and `Daktil` strings, identifiers, macros, and files (`daemon/voice.py`, `tests/test_voice.py`, `Null01Voice`, `Null01Hand3D`, `NULL01_GROQ_API_KEY`, `NULL01_TAP_THS`, `NULL01_PDM_GAIN`) to **Null 01**.
+- Dropped legacy `~/.config/daktil/` and `daktil.desktop` fallbacks.
 
 ## [0.2.0] - 2026-12-30
 
