@@ -3,8 +3,6 @@
 - Linux:   XDG Base Directories (~/.config/null01, ~/.local/share/null01, $XDG_RUNTIME_DIR/null01)
 - macOS:   ~/Library/Application Support/Null 01
 - Windows: %APPDATA%\\Null 01 and %LOCALAPPDATA%\\Null 01
-
-Reads legacy ~/.config/daktil and ~/.local/share/daktil files automatically on Linux.
 """
 from __future__ import annotations
 
@@ -13,7 +11,6 @@ import sys
 import tempfile
 
 APP_DIR_NAME = "null01"
-LEGACY_DIR_NAME = "daktil"
 
 
 def config_dir() -> str:
@@ -54,25 +51,22 @@ def runtime_dir() -> str:
 
 
 def resolve_config_file(filename: str, legacy_dir: str | None = None) -> str:
-    """Prefer OS config path; fall back to reading legacy ~/.config/daktil/<filename>."""
+    """Prefer OS config path; fall back to an explicit legacy_dir if provided."""
     new_path = os.path.join(config_dir(), filename)
     if os.path.exists(new_path):
         return new_path
-    old_base = legacy_dir or os.path.join(os.path.expanduser("~"), ".config", LEGACY_DIR_NAME)
-    old_path = os.path.join(old_base, filename)
-    if os.path.exists(old_path):
-        return old_path
+    if legacy_dir:
+        old_path = os.path.join(legacy_dir, filename)
+        if os.path.exists(old_path):
+            return old_path
     return new_path
 
 
 def resolve_data_file(filename: str, legacy_fallback: str | None = None) -> str:
-    """Prefer OS data path; fall back to reading an existing legacy file."""
+    """Prefer OS data path; fall back to reading an existing legacy file if provided."""
     new_path = os.path.join(data_dir(), filename)
     if os.path.exists(new_path):
         return new_path
     if legacy_fallback and os.path.exists(legacy_fallback):
         return legacy_fallback
-    old_path = os.path.join(os.path.expanduser("~"), ".local", "share", LEGACY_DIR_NAME, filename)
-    if os.path.exists(old_path):
-        return old_path
     return new_path

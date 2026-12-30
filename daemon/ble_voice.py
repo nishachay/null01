@@ -1,5 +1,5 @@
 """
-Pure-Python IMA-ADPCM decoder for Daktil Firmware v2.5 on-ring PDM microphone.
+Pure-Python IMA-ADPCM decoder for Null 01 Firmware on-ring PDM microphone.
 
 Matches firmware/v2_5_pdm_voice/v2_5_pdm_voice.ino bit-for-bit:
   - Packet format: <HhB (5-byte header: uint16 seq, int16 predictor, uint8 index)

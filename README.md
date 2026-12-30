@@ -114,7 +114,6 @@ That action retains your Groq API key.
 - The app sends no telemetry or analytics.
 - The ring streams microphone audio only during active voice dictation.
 - The app saves your Groq API key in `~/.config/null01/voice.json` with `0600` permissions.
-- The app also reads `~/.config/daktil/` if that legacy folder exists.
 - Audio goes to Groq Whisper only after you add your key and trigger voice dictation.
 
 ## Build from source

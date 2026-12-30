@@ -60,12 +60,12 @@
 #define RING_AUDIO_8KHZ 0
 #endif
 
-#ifndef DAKTIL_TAP_THS
-#define DAKTIL_TAP_THS 0x05
+#ifndef NULL01_TAP_THS
+#define NULL01_TAP_THS 0x05
 #endif
 
-#ifndef DAKTIL_PDM_GAIN
-#define DAKTIL_PDM_GAIN 48
+#ifndef NULL01_PDM_GAIN
+#define NULL01_PDM_GAIN 48
 #endif
 
 #ifndef ACOUSTIC_HF_PEAK_MIN
@@ -288,7 +288,7 @@ static void startPdmHw() {
   winHfCount = 0;
   prevPdmSample = 0;
   PDM.onReceive(onPdmData);
-  PDM.setGain(DAKTIL_PDM_GAIN);
+  PDM.setGain(NULL01_PDM_GAIN);
   if (PDM.begin(1, 16000)) {
     pdmRunning = true;
   }
@@ -697,7 +697,7 @@ void setup() {
   myIMU.writeRegister(0x15, 0x00); // CTRL6_C : restore high-performance accel
   myIMU.writeRegister(0x5E, 0x00);
   myIMU.writeRegister(0x58, 0x8F);
-  myIMU.writeRegister(0x59, DAKTIL_TAP_THS);
+  myIMU.writeRegister(0x59, NULL01_TAP_THS);
   myIMU.writeRegister(0x5A, 0x05);
   myIMU.writeRegister(0x5B, 0x00);
   uint8_t _clr = 0;

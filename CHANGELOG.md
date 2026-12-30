@@ -37,7 +37,7 @@ Desktop app and firmware are versioned independently:
 - Arduino firmware `v2.8.3` for Seeed Studio XIAO nRF52840 Sense with high-drive IMU power and Wake-on-Motion deep sleep.
 - Debian/Ubuntu `.deb` packaging with proper `udev` rule (`99-null01-uinput.rules`).
 - No-3D-printer DIY build guide (`hardware/DIY_BUILD.md`) and structured `hardware/bom.csv`.
-- XDG Base Directory support (`~/.config/null01/`, `~/.local/share/null01/`, `$XDG_RUNTIME_DIR/null01/`) with automatic fallback from legacy `~/.config/daktil/`.
+- XDG Base Directory support (`~/.config/null01/`, `~/.local/share/null01/`, `$XDG_RUNTIME_DIR/null01/`).
 
 ### Security
 - Added `Host`, `Origin`, `Sec-Fetch-Site`, and `1 MiB` body-size checks to the localhost HTTP API.

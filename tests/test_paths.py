@@ -22,7 +22,7 @@ class TestPaths(unittest.TestCase):
     def test_resolve_config_prefers_null01_over_legacy(self):
         with tempfile.TemporaryDirectory() as tmp:
             xdg_cfg = os.path.join(tmp, "cfg")
-            old_dir = os.path.join(tmp, "daktil")
+            old_dir = os.path.join(tmp, "legacy")
             new_dir = os.path.join(xdg_cfg, "null01")
             os.makedirs(old_dir)
             os.makedirs(new_dir)

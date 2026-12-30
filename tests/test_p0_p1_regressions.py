@@ -1,4 +1,4 @@
-"""Regression tests for all P0/P1 forensic fixes in Daktil."""
+"""Regression tests for all P0/P1 forensic fixes in Null 01."""
 import math
 import sys
 import time
@@ -394,7 +394,7 @@ class TestP0P1Regressions(unittest.TestCase):
         self.assertGreaterEqual(ui_mock.write.call_count, 1)
 
     def test_voice_enter_trigger_and_handshake_double_tap_enter(self):
-        from daemon.daktil_voice import extract_voice_enter_command
+        from daemon.voice import extract_voice_enter_command
 
         self.assertEqual(extract_voice_enter_command("best pizza near me send."), ("best pizza near me", True))
         self.assertEqual(extract_voice_enter_command("hello world, press enter!"), ("hello world", True))

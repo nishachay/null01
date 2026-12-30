@@ -1,4 +1,4 @@
-"""Unit tests for native Daktil Voice dictation engine."""
+"""Unit tests for native Null 01 Voice dictation engine."""
 from __future__ import annotations
 
 import os
@@ -10,15 +10,15 @@ import unittest
 import wave
 import io
 
-from daemon.daktil_voice import (
-    DaktilVoice,
+from daemon.voice import (
+    Null01Voice,
     VoiceConfigStore,
     pcm_rms_level,
     pcm_to_wav_bytes,
 )
 
 
-class TestDaktilVoice(unittest.TestCase):
+class TestNull01Voice(unittest.TestCase):
     def _make_pcm(self, amp: int, n_samples: int = 800) -> bytes:
         return struct.pack(f"<{n_samples}h", *([amp] * n_samples))
 
@@ -43,7 +43,7 @@ class TestDaktilVoice(unittest.TestCase):
     def test_config_store_permissions_and_key_redaction(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             cfg_path = os.path.join(td, "voice.json")
-            old_env = os.environ.pop("DAKTIL_GROQ_API_KEY", None)
+            old_env = os.environ.pop("NULL01_GROQ_API_KEY", None)
             old_g = os.environ.pop("GROQ_API_KEY", None)
             try:
                 store = VoiceConfigStore(cfg_path)
@@ -52,7 +52,7 @@ class TestDaktilVoice(unittest.TestCase):
                     mode = stat.S_IMODE(os.stat(cfg_path).st_mode)
                     self.assertEqual(mode, 0o600)
 
-                v = DaktilVoice(config_path=cfg_path)
+                v = Null01Voice(config_path=cfg_path)
                 st = v.status()
                 self.assertTrue(st["has_key"])
                 self.assertFalse(st["auto_paste"])
@@ -61,7 +61,7 @@ class TestDaktilVoice(unittest.TestCase):
                 self.assertNotIn("test-secret-123", str(st))
             finally:
                 if old_env is not None:
-                    os.environ["DAKTIL_GROQ_API_KEY"] = old_env
+                    os.environ["NULL01_GROQ_API_KEY"] = old_env
                 if old_g is not None:
                     os.environ["GROQ_API_KEY"] = old_g
 
@@ -79,9 +79,9 @@ class TestDaktilVoice(unittest.TestCase):
             store = VoiceConfigStore(cfg_path)
             store.save({"api_key": "dummy-key", "auto_paste": True, "silence_s": 1.0})
 
-            v = DaktilVoice(
+            v = Null01Voice(
                 config_path=cfg_path,
-                transcriber=lambda _wav, _cfg: "hello daktil",
+                transcriber=lambda _wav, _cfg: "hello null 01",
                 clipboard_fn=lambda txt: (copied.append(txt) or True),
                 paste_fn=lambda: (pasted.append(True) or True),
                 recorder_cmd=["cat", raw_path],
@@ -96,8 +96,8 @@ class TestDaktilVoice(unittest.TestCase):
                 time.sleep(0.05)
             st = v.status()
             self.assertEqual(st["state"], "pasted")
-            self.assertEqual(st["last_text"], "hello daktil")
-            self.assertEqual(copied, ["hello daktil"])
+            self.assertEqual(st["last_text"], "hello null 01")
+            self.assertEqual(copied, ["hello null 01"])
             self.assertEqual(pasted, [True])
             self.assertEqual(len(st["levels"]), 8)
             v.close()
@@ -105,17 +105,17 @@ class TestDaktilVoice(unittest.TestCase):
     def test_missing_api_key_reports_error_cleanly(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             cfg_path = os.path.join(td, "voice.json")
-            old_env = os.environ.pop("DAKTIL_GROQ_API_KEY", None)
+            old_env = os.environ.pop("NULL01_GROQ_API_KEY", None)
             old_g = os.environ.pop("GROQ_API_KEY", None)
             try:
-                v = DaktilVoice(config_path=cfg_path, recorder_cmd=["cat", "/dev/null"])
+                v = Null01Voice(config_path=cfg_path, recorder_cmd=["cat", "/dev/null"])
                 st = v.start()
                 self.assertEqual(st["state"], "error")
                 self.assertIn("key", st["last_error"].lower())
                 v.close()
             finally:
                 if old_env is not None:
-                    os.environ["DAKTIL_GROQ_API_KEY"] = old_env
+                    os.environ["NULL01_GROQ_API_KEY"] = old_env
                 if old_g is not None:
                     os.environ["GROQ_API_KEY"] = old_g
 
@@ -127,7 +127,7 @@ class TestDaktilVoice(unittest.TestCase):
                 f.write(self._make_pcm(0, 8000))
             called = []
             VoiceConfigStore(cfg_path).save({"api_key": "dummy-key"})
-            v = DaktilVoice(
+            v = Null01Voice(
                 config_path=cfg_path,
                 transcriber=lambda _w, _c: (called.append(1) or "should not happen"),
                 recorder_cmd=["cat", raw_path],

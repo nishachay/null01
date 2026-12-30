@@ -1,5 +1,5 @@
 """
-Ubuntu AT-SPI2 Magnetic UI Snapping & Sticky Semantic Targets for Daktil.
+Ubuntu AT-SPI2 Magnetic UI Snapping & Sticky Semantic Targets for Null 01.
 
 Turns tiny ~16 px buttons, tabs, and links into gentle gravity wells + subtle
 "honey friction" damping ONLY when the cursor slows down to land (zero pull

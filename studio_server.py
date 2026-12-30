@@ -15,7 +15,7 @@ from bleak import BleakClient, BleakScanner
 
 from daemon.benchmark_log import save_benchmark_run
 from daemon.ble_voice import decode_audio_packet
-from daemon.daktil_voice import DaktilVoice
+from daemon.voice import Null01Voice
 from daemon.dataset_recorder import DatasetRecorder, list_recorded_sessions
 from daemon.filters import OneEuroFilter, create_gravity_tracker, vqf_available
 from daemon.functional_calib import FunctionalCalibrator
@@ -217,7 +217,7 @@ class StudioApp:
             hs_double_tap_enter_s=0.55,
             hs_scroll_delay_s=1.0,
         )
-        self.voice = DaktilVoice()
+        self.voice = Null01Voice()
         self._ble_client = None
         self._ble_loop_ref = None
         self._audio_char_ready = False
@@ -544,7 +544,7 @@ class StudioApp:
                                 self._voice_gesture_active = True
                                 self._voice_started_at = now
                                 self._voice_drop_since = None
-                            print(f"[DAKTIL VOICE] lift start -> {st_v.get('state')} (has_key={st_v.get('has_key')})", flush=True)
+                            print(f"[NULL01 VOICE] lift start -> {st_v.get('state')} (has_key={st_v.get('has_key')})", flush=True)
                 # Hold-to-speak: lowering your finger back flat immediately stops mic & pastes!
                 # (Keyboard V / Settings Test button never set _voice_gesture_active, so they stay toggle-mode.)
                 if self._voice_gesture_active:
@@ -560,7 +560,7 @@ class StudioApp:
                             self._voice_gesture_active = False
                             self._voice_drop_since = None
                             self._voice_settle_until = now + 0.35
-                            print("[DAKTIL VOICE] lowered hand -> stop & transcribe", flush=True)
+                            print("[NULL01 VOICE] lowered hand -> stop & transcribe", flush=True)
                     else:
                         self._voice_drop_since = None
 
@@ -1081,7 +1081,7 @@ class StudioApp:
 
         # Preserve Launch at login so resetting calibration/tuning never breaks background auto-connect
         as_dir = os.path.join(os.path.expanduser("~"), ".config", "autostart")
-        as_on = os.path.exists(os.path.join(as_dir, "null01.desktop")) or os.path.exists(os.path.join(as_dir, "daktil.desktop"))
+        as_on = os.path.exists(os.path.join(as_dir, "null01.desktop"))
 
         # Restore neutral engine gains while keeping current os_mouse active/paused state
         cur_os = bool(self.engine.cfg.get("os_mouse", False))
@@ -1780,15 +1780,12 @@ class StudioApp:
             if path == "/api/autostart":
                 as_dir = os.path.join(os.path.expanduser("~"), ".config", "autostart")
                 as_file = os.path.join(as_dir, "null01.desktop")
-                old_as_file = os.path.join(as_dir, "daktil.desktop")
                 if method == "POST":
                     upd = json.loads(body.decode("utf-8")) if body else {}
-                    en = bool(upd.get("enabled", not (os.path.exists(as_file) or os.path.exists(old_as_file))))
+                    en = bool(upd.get("enabled", not os.path.exists(as_file)))
                     if en:
                         os.makedirs(as_dir, exist_ok=True)
                         launcher = os.path.join(os.path.expanduser("~"), ".local", "bin", "null01")
-                        if not os.path.exists(launcher):
-                            launcher = os.path.join(os.path.expanduser("~"), ".local", "bin", "daktil")
                         with open(as_file, "w", encoding="utf-8") as f:
                             f.write(
                                 "[Desktop Entry]\n"
@@ -1801,13 +1798,9 @@ class StudioApp:
                                 "Terminal=false\n"
                                 "X-GNOME-Autostart-enabled=true\n"
                             )
-                        if os.path.exists(old_as_file):
-                            os.remove(old_as_file)
-                    else:
-                        for p in (as_file, old_as_file):
-                            if os.path.exists(p):
-                                os.remove(p)
-                await self._send_json(writer, {"ok": True, "enabled": os.path.exists(as_file) or os.path.exists(old_as_file)})
+                    elif os.path.exists(as_file):
+                        os.remove(as_file)
+                await self._send_json(writer, {"ok": True, "enabled": os.path.exists(as_file)})
                 return
 
             if path == "/api/stream":

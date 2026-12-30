@@ -531,7 +531,7 @@ def create_paste_key(plat: str | None = None):
         return MacOSPasteKey()
     if target == "windows":
         return WindowsPasteKey()
-    from daemon.daktil_voice import _UInputPasteKey
+    from daemon.voice import _UInputPasteKey
     return _UInputPasteKey()
 
 

@@ -1,5 +1,5 @@
 """
-Daktil Voice — Native, zero-bloat local mic capture + Whisper transcription + Wayland auto-paste.
+Null 01 Voice — Native, zero-bloat local mic capture + Whisper transcription + auto-paste.
 
 Design:
   - Uses PipeWire `pw-record` (fallback `arecord`) for 16 kHz mono s16le capture.
@@ -73,7 +73,7 @@ def pcm_to_wav_bytes(pcm_bytes: bytes, sample_rate: int = SAMPLE_RATE) -> bytes:
 
 
 class VoiceConfigStore:
-    """Persists Daktil Voice settings locally with strict 0600 permissions."""
+    """Persists Null 01 Voice settings locally with strict 0600 permissions."""
 
     def __init__(self, path: str = CONFIG_PATH):
         self.path = path
@@ -105,7 +105,7 @@ class VoiceConfigStore:
         except Exception:
             pass
         # Optional env override takes precedence without writing to disk
-        env_key = os.environ.get("DAKTIL_GROQ_API_KEY") or os.environ.get("GROQ_API_KEY")
+        env_key = os.environ.get("NULL01_GROQ_API_KEY") or os.environ.get("GROQ_API_KEY")
         if env_key:
             data["api_key"] = env_key.strip()
         return data
@@ -195,7 +195,7 @@ class _UInputPasteKey:
             return self._ui
         from evdev import UInput, ecodes as e
 
-        self._ui = UInput({e.EV_KEY: [e.KEY_LEFTCTRL, e.KEY_V, e.KEY_ENTER]}, name="Daktil Voice Paste")
+        self._ui = UInput({e.EV_KEY: [e.KEY_LEFTCTRL, e.KEY_V, e.KEY_ENTER]}, name="Null 01 Voice Paste")
         time.sleep(0.22)  # Give GNOME Wayland / libinput time to register the virtual keyboard
         return self._ui
 
@@ -245,7 +245,7 @@ class _UInputPasteKey:
 def _find_builtin_mic_node() -> Optional[str]:
     """
     Prefer the laptop's wired/built-in ALSA mic over Bluetooth HFP earbud mics
-    so triggering Daktil Voice NEVER drops stereo A2DP earbuds into mono call mode.
+    so triggering Null 01 Voice NEVER drops stereo A2DP earbuds into mono call mode.
     """
     if not shutil.which("pw-cli"):
         return None
@@ -298,7 +298,7 @@ def detect_recorder_cmd(prefer_builtin_mic: bool = True) -> Optional[list[str]]:
     return None
 
 
-class DaktilVoice:
+class Null01Voice:
     """Thread-safe native voice dictation engine with live HUD telemetry."""
 
     def __init__(
@@ -715,7 +715,7 @@ class DaktilVoice:
             url,
             headers=headers,
             data=data,
-            files={"file": ("daktil.wav", wav_bytes, "audio/wav")},
+            files={"file": ("null01.wav", wav_bytes, "audio/wav")},
             timeout=20.0,
         )
         if resp.status_code >= 400:

@@ -43,9 +43,9 @@ class TestBleVoiceCodec(unittest.TestCase):
         self.assertEqual(len(pcm), 480)
 
     def test_ring_pcm_boosts_quiet_pdm_audio(self):
-        from daemon.daktil_voice import DaktilVoice
+        from daemon.voice import Null01Voice
 
-        v = DaktilVoice(config_path="/tmp/daktil_nonexistent_voice.json")
+        v = Null01Voice(config_path="/tmp/null01_nonexistent_voice.json")
         v._state = "listening"
         v._ring_active = True
         quiet = struct.pack("<240h", *([2300, -2300] * 120))

@@ -1,5 +1,5 @@
 """
-Real-time causal button-free gesture & posture decoder (Daktil v0.2).
+Real-time causal gesture & posture decoder for Null 01.
 
 Key fixes over v0.1:
   - 100% hand/roll-invariant 36-byte TKEO + spectral-contrast thumb-tap detector
@@ -8,7 +8,7 @@ Key fixes over v0.1:
   - Decoupled atan2(uy, uz) roll angle + shortest-arc wrap_deg() + Schmitt-trigger
     hysteresis + configurable dwell debounce (kills handshake posture chatter).
   - Auto-detected Left / Right hand from handshake roll_delta sign (< 0 Left, > 0 Right).
-  - Safe Daktil Voice trigger: requires absolute elevation >= 32 deg, elev_delta >= voice_lift_deg,
+  - Safe Null 01 Voice trigger: requires absolute elevation >= 32 deg, elev_delta >= voice_lift_deg,
     low gyro (< 65 dps), and configurable dwell so resting downward + lifting to neutral never spams.
   - Silent Pose Re-Zero: smoothly tracks comfortable resting posture without moving the cursor.
 """

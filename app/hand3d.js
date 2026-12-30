@@ -1,4 +1,4 @@
-// Daktil — Studio-Lit Anatomical 3D Hand & Accurate v0.1 Ring Hardware (Three.js r169, offline)
+// Null 01 — Studio-Lit Anatomical 3D Hand & Ring Hardware (Three.js r169, offline)
 import * as THREE from '/vendor/three.module.min.js';
 
 /**
@@ -123,7 +123,7 @@ function makeCurvedNail(rTip, rBase, len, arc = 1.28) {
 }
 
 /**
- * Rounded chamfered rectangular enclosure (accurate silhouette of the real Daktil v0.1 top module).
+ * Rounded chamfered rectangular enclosure (accurate silhouette of the real Null 01 top module).
  */
 function makeRoundedBox(w, h, d, r = 0.045) {
   const hw = w * 0.5 - r;
@@ -185,7 +185,7 @@ function makeChevron(size = 0.14, thick = 0.032) {
   return geo;
 }
 
-export class Daktil3D {
+export class Null01Hand3D {
   constructor(container) {
     this.el = container;
     this.gesture = 'aim';
@@ -286,7 +286,7 @@ export class Daktil3D {
       metalness: 0.82,
     });
 
-    // Accurate Daktil v0.1 enclosure materials (matte obsidian wrap + machined shell + metallic slide switch)
+    // Accurate Null 01 enclosure materials (matte obsidian wrap + machined shell + metallic slide switch)
     this.ringBandMat = new THREE.MeshStandardMaterial({
       color: 0x16161a,
       roughness: 0.42,
@@ -407,7 +407,7 @@ export class Daktil3D {
       return { base, j2, j3 };
     };
 
-    // Extended index finger wearing real Daktil v0.1 ring
+    // Extended index finger wearing real Null 01 ring
     this.indexF = makeFinger(0.98, 0.74, 0.56, 0.232, -0.58, -0.78);
     this.wristPivot.add(this.indexF.base);
 
@@ -447,7 +447,7 @@ export class Daktil3D {
     tNail.rotation.z = 0.78;
     this.thumbTipPivot.add(tNail);
 
-    // === ACCURATE Daktil v0.1 Ring Enclosure (matches real physical photo proportions!) ===
+    // === ACCURATE Null 01 Ring Enclosure (matches real physical photo proportions!) ===
     this.ringGroup = new THREE.Group();
     this.ringGroup.position.set(0, 0.0, -0.48);
     this.indexF.base.add(this.ringGroup);

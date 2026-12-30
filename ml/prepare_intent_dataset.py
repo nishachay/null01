@@ -1,5 +1,5 @@
 """
-Build causal 28x11 gravity/roll-invariant training dataset for Daktil Model 2 (`models/intent_net.onnx`).
+Build causal 28x11 gravity/roll-invariant training dataset for Null 01 Model 2 (`models/intent_net.onnx`).
 
 Fixes over v0.1:
   - Strips raw hand-dependent (ux_grav, uy_grav, uz_grav) that caused intent_net.onnx to go

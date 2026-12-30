@@ -1,5 +1,5 @@
 """
-Hybrid Pointer Decoder for Daktil (v1.6.0).
+Hybrid Pointer Decoder for Null 01.
 
 Supports live A/B/C toggling between:
   - "ortho": Gravity-aligned orthogonal gyro aiming (0.0 deg degradation under +-20 deg ring twist,
